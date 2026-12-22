@@ -45,6 +45,24 @@ function DrawPartyDirectiveCase({ playerId, onClose }: DrawPartyDirectiveCasePro
   return <PartyDirectiveModal card={card} playerId={playerId} onClose={onClose} />;
 }
 
+interface UnhandledActionCaseProps {
+  actionType: string;
+  onClear: () => void;
+}
+
+/**
+ * A pending action with no modal would otherwise freeze the game invisibly.
+ * Clear it so the turn falls back to the stranded-turn END TURN button.
+ */
+function UnhandledActionCase({ actionType, onClear }: UnhandledActionCaseProps) {
+  useEffect(() => {
+    console.warn(`No modal for pending action "${actionType}"; clearing it so the turn can continue`);
+    onClear();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return null;
+}
+
 interface DrawCommunistTestCaseProps {
   playerId: string;
   onClose: () => void;
@@ -392,6 +410,6 @@ export function PendingActionHandler() {
       );
 
     default:
-      return null;
+      return <UnhandledActionCase actionType={pendingAction.type} onClear={handleClose} />;
   }
 }

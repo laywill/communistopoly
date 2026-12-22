@@ -64,24 +64,19 @@ function handleAdvanceToNearestRailway(player: Player, playerId: string, get: ()
 }
 
 /**
- * Handles the 'triggerAnonymousTribunal' custom directive: raises a tribunal
- * against the player with Stalin as the (anonymous) accuser.
+ * Handles the 'triggerAnonymousTribunal' custom directive: opens a tribunal
+ * against the player with Stalin standing in for the anonymous accuser.
  *
- * Returns `true` if the caller should exit early (tribunal pending action
- * set, awaiting resolution), or `false` if no Stalin player was found and
- * normal post-turn cleanup should proceed.
+ * Tribunals run through `activeTribunal`, a global overlay that does not
+ * block the turn, so normal post-turn cleanup always proceeds. (This used to
+ * set a 'tribunal' pending action, which no modal renders, soft-locking the
+ * game.)
  */
-function handleTriggerAnonymousTribunal(playerId: string, get: () => GameStore): boolean {
-  const state = get()
-  const stalin = state.players.find(p => p.isStalin)
-  if (stalin == null) return false
+function handleTriggerAnonymousTribunal(playerId: string, get: () => GameStore): void {
+  const stalin = get().players.find(p => p.isStalin)
+  if (stalin == null) return
 
-  get().setPendingAction({
-    type: 'tribunal',
-    data: { targetId: playerId, accuserId: stalin.id, isAnonymous: true }
-  })
-  get().setTurnPhase('resolving')
-  return true // Exit early; awaiting tribunal resolution
+  get().initiateDenouncement(stalin.id, playerId, 'Reported by an anonymous comrade')
 }
 
 /**
@@ -107,7 +102,7 @@ function capBreadLoafRubles(target: Player, proposedRubles: number, get: () => G
 /**
  * Applies the effect of a Party Directive card for the given player.
  *
- * Early-return cases (move, moveRelative, unowned railway, tribunal) handle
+ * Early-return cases (move, moveRelative, unowned railway) handle
  * their own turn-phase transition. All other cases fall through to the
  * default post-turn cleanup at the end of the function.
  */
@@ -273,9 +268,7 @@ export function applyDirectiveEffectHandler(
           break
 
         case 'triggerAnonymousTribunal':
-          if (handleTriggerAnonymousTribunal(playerId, get)) {
-            return // Exit early; awaiting tribunal resolution
-          }
+          handleTriggerAnonymousTribunal(playerId, get)
           break
 
         case undefined:
