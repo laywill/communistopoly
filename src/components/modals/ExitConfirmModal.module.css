@@ -90,6 +90,7 @@
 }
 
 .footer {
+  flex-wrap: wrap;
   display: flex;
   gap: 12px;
   padding: 20px 24px;

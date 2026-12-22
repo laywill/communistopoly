@@ -897,6 +897,32 @@ describe('gameStore - Voucher & Bribe System', () => {
       expect(state.turnPhase).toBe('post-turn')
     })
 
+    it('should not disturb another player\'s turn when Stalin accepts late', () => {
+      const { initializePlayers, updatePlayer, submitBribe, respondToBribe } = useGameStore.getState()
+
+      initializePlayers([
+        { name: 'Player 1', piece: 'sickle', isStalin: false },
+        { name: 'Player 2', piece: 'hammer', isStalin: false }
+      ])
+
+      const [player1, player2] = useGameStore.getState().players
+
+      updatePlayer(player1.id, { inGulag: true, gulagTurns: 2 })
+      submitBribe(player1.id, 500, 'gulag-escape')
+      const bribeId = useGameStore.getState().pendingBribes[0].id
+
+      // Play has moved on: Player 2 is mid-purchase when Stalin answers
+      const purchase = { type: 'property-purchase' as const, data: { spaceId: 1, playerId: player2.id } }
+      useGameStore.setState({ currentPlayerIndex: 1, turnPhase: 'resolving', pendingAction: purchase })
+
+      respondToBribe(bribeId, true)
+
+      const state = useGameStore.getState()
+      expect(state.players.find(p => p.id === player1.id)?.inGulag).toBe(false)
+      expect(state.turnPhase).toBe('resolving')
+      expect(state.pendingAction).toEqual(purchase)
+    })
+
     it('should set pendingAction to null when accepted', () => {
       const { initializePlayers, updatePlayer, submitBribe, respondToBribe } = useGameStore.getState()
 

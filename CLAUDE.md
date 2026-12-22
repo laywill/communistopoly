@@ -37,10 +37,14 @@ Checked-in documentation that is authoritative:
 ### Quality Gates
 - **Zero lint errors**: `npm run lint`
 - **All tests pass**: `npm test -- --run`
-- **Coverage thresholds**: 85% for lines, functions, branches and statements, enforced by
-  `vitest.config.ts` and checked with `npm run test:coverage -- --run`. Actual coverage on `main`
-  sits comfortably above that — the most recent CI run reported 97.68% statements and
-  92.22% branches.
+- **Coverage thresholds**: enforced by `vitest.config.ts` and checked with
+  `npm run test:coverage -- --run`. Coverage measures every file in `src/`, not only files a test
+  imports, so untested components count as uncovered (#318).
+  - `src/store`, `src/hooks`, `src/utils` and `src/data`: 85% for lines, functions, branches and
+    statements.
+  - Whole codebase: a ratchet set at the measured level (about 56% lines and 45% branches in
+    December 2026, held down by untested components). Raise it when component tests land, never
+    lower it. New component code should come with tests.
 
 ### Coding Standards
 - Full `StateCreator` typing for all Zustand slices
@@ -55,13 +59,20 @@ npm run lint          # ESLint check
 npm test -- --run     # Run all tests
 npm run test:coverage -- --run  # Coverage report
 npm run build         # Production build
+npm run playtest      # Play whole games in a real browser; fails on crashes/soft-locks
 ```
+
+`npm run playtest` is documented in `docs/playtesting.md`. Run it after any change to turn flow,
+modals or the Gulag: unit tests do not catch soft-locks between turn phases.
+
+On Windows, run Vitest from an upper-case `C:\` path. VS Code opens the folder as `c:\`, which makes
+Vitest load twice and report every file as failed with no tests run.
 
 Do not chain commands after a `cd` command as it forces the user to have to approve each command.
 Instead run the `cd` as a separate command.
 
 ## File Structure
-```
+```text
 src/
 ├── components/       # UI components (board, game, modals, player, property, screens, stalin)
 ├── data/             # Static game data (board spaces, cards, pieces)

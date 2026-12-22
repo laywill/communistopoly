@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { endGulagEscapeAttempt, returnToGulagChoice } from '../../utils/returnToGulagChoice';
 import styles from './Modal.module.css';
 import { ConfirmationModal } from './ConfirmationModal';
 
@@ -11,7 +12,7 @@ interface VoucherRequestModalProps {
 }
 
 export const VoucherRequestModal: React.FC<VoucherRequestModalProps> = ({ prisonerId }) => {
-  const { players, stalinPlayerId, createVoucher, setPendingAction, addLogEntry } = useGameStore();
+  const { players, stalinPlayerId, createVoucher, addLogEntry } = useGameStore();
   const prisoner = players.find((p) => p.id === prisonerId);
   const [selectedVoucherId, setSelectedVoucherId] = useState<string | null>(null);
   const [requestSent, setRequestSent] = useState(false);
@@ -57,15 +58,14 @@ export const VoucherRequestModal: React.FC<VoucherRequestModalProps> = ({ prison
       message: `${voucherPlayer.name} declined to vouch for ${prisoner.name}'s release`,
     });
 
-    // Close modal after a delay
+    // Close after a delay: the failed attempt has used up the turn
     setTimeout(() => {
-      setPendingAction(null);
+      endGulagEscapeAttempt(prisonerId);
     }, 2000);
   };
 
-  const handleCancel = () => {
-    setPendingAction(null);
-  };
+  // Back to the Gulag escape choice rather than a dead end
+  const handleCancel = () => { returnToGulagChoice(prisonerId); };
 
   if (voucherResponse === 'accepted') {
     return (

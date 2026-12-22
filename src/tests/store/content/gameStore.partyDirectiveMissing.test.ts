@@ -737,40 +737,18 @@ describe('gameStore - Party Directive: Missing Card Coverage', () => {
         throw new Error('DENOUNCED! card not found in PARTY_DIRECTIVE_CARDS')
       }
 
-      it('should trigger tribunal pending action', () => {
+      it('should open an active tribunal against the card player', () => {
         const { applyDirectiveEffect, players } = useGameStore.getState()
         const player = players[0]
 
         applyDirectiveEffect(denouncedCard, player.id)
 
         const state = useGameStore.getState()
-        expect(state.pendingAction).not.toBeNull()
-        expect(state.pendingAction?.type).toBe('tribunal')
+        expect(state.activeTribunal).not.toBeNull()
+        expect(state.activeTribunal?.accusedId).toBe(player.id)
       })
 
-      it('should set turnPhase to resolving', () => {
-        const { applyDirectiveEffect, players } = useGameStore.getState()
-        const player = players[0]
-
-        applyDirectiveEffect(denouncedCard, player.id)
-
-        const state = useGameStore.getState()
-        expect(state.turnPhase).toBe('resolving')
-      })
-
-      it('should set isAnonymous to true in pending action data', () => {
-        const { applyDirectiveEffect, players } = useGameStore.getState()
-        const player = players[0]
-
-        applyDirectiveEffect(denouncedCard, player.id)
-
-        const state = useGameStore.getState()
-        expect(state.pendingAction).not.toBeNull()
-        expect(state.pendingAction?.type).toBe('tribunal')
-        expect(state.pendingAction?.data?.isAnonymous).toBe(true)
-      })
-
-      it('should set Stalin as the accuser', () => {
+      it('should set Stalin as the (anonymous) accuser', () => {
         const { applyDirectiveEffect, players } = useGameStore.getState()
         const player = players[0]
         const stalin = players.find(p => p.isStalin)
@@ -779,22 +757,18 @@ describe('gameStore - Party Directive: Missing Card Coverage', () => {
 
         applyDirectiveEffect(denouncedCard, player.id)
 
-        const state = useGameStore.getState()
-        expect(state.pendingAction).not.toBeNull()
-        expect(state.pendingAction?.type).toBe('tribunal')
-        expect(state.pendingAction?.data?.accuserId).toBe(stalin?.id)
+        expect(useGameStore.getState().activeTribunal?.accuserId).toBe(stalin?.id)
       })
 
-      it('should set the card player as the target', () => {
+      it('should not leave an unrenderable pending action blocking the turn', () => {
         const { applyDirectiveEffect, players } = useGameStore.getState()
         const player = players[0]
 
         applyDirectiveEffect(denouncedCard, player.id)
 
         const state = useGameStore.getState()
-        expect(state.pendingAction).not.toBeNull()
-        expect(state.pendingAction?.type).toBe('tribunal')
-        expect(state.pendingAction?.data?.targetId).toBe(player.id)
+        expect(state.pendingAction).toBeNull()
+        expect(state.turnPhase).toBe('post-turn')
       })
 
       it('should add log entry for the directive card', () => {

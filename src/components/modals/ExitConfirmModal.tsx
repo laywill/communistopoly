@@ -7,9 +7,11 @@ interface ExitConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  /** Ends the game and shows final standings. Omit to hide the option. */
+  onEndGame?: () => void;
 }
 
-const ExitConfirmModal = ({ isOpen, onClose, onConfirm }: ExitConfirmModalProps) => {
+const ExitConfirmModal = ({ isOpen, onClose, onConfirm, onEndGame }: ExitConfirmModalProps) => {
   if (!isOpen) return null;
 
   return (
@@ -17,18 +19,27 @@ const ExitConfirmModal = ({ isOpen, onClose, onConfirm }: ExitConfirmModalProps)
       <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
         <div className={styles.header}>
           <div className={styles.icon}>☭</div>
-          <h2>ABANDON THE REVOLUTION?</h2>
+          <h2>THE PARTY CONGRESS</h2>
         </div>
 
         <div className={styles.content}>
-          <p className={styles.question}>Are you sure you wish to abandon this game?</p>
-          <p className={styles.warning}>All progress will be lost, Comrade.</p>
+          {onEndGame && (
+            <p className={styles.question}>
+              Has the table agreed the Five-Year Plan is complete? End the game to count the scores.
+            </p>
+          )}
+          <p className={styles.warning}>Abandoning the game loses all progress, Comrade.</p>
         </div>
 
         <div className={styles.footer}>
           <button className={styles.cancelButton} onClick={onClose}>
             CONTINUE PLAYING
           </button>
+          {onEndGame && (
+            <button className={styles.cancelButton} onClick={onEndGame}>
+              END GAME &amp; COUNT SCORES
+            </button>
+          )}
           <button className={styles.confirmButton} onClick={onConfirm}>
             ABANDON GAME
           </button>

@@ -95,7 +95,11 @@ export const createUiSlice: StateCreator<
         // Check if RedStar player at Proletariat should be executed
         get().checkRedStarExecutionAfterGulagRelease(bribe.playerId)
 
-        set({ turnPhase: 'post-turn', pendingAction: null })
+        // Stalin may answer during another player's turn: only move the turn on
+        // if it is the briber's, or we would wipe someone else's open modal
+        if (get().players[get().currentPlayerIndex].id === bribe.playerId) {
+          set({ turnPhase: 'post-turn', pendingAction: null })
+        }
       }
     } else {
       // Rejected - money confiscated anyway

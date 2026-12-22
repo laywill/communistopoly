@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { endGulagEscapeAttempt, returnToGulagChoice } from '../../utils/returnToGulagChoice';
 import { canBeDenouncedBy } from '../../utils/pieceAbilityUtils';
 import styles from './Modal.module.css';
 import { ConfirmationModal } from './ConfirmationModal';
@@ -103,15 +104,14 @@ export const InformOnPlayerModal: React.FC<InformOnPlayerModalProps> = ({ inform
       message: `${informer.name} falsely accused ${target.name}. Stalin found them INNOCENT. ${informer.name}'s sentence extended by 2 turns!`,
     });
 
-    // Close modal after delay
+    // Close after a delay: the failed attempt has used up the turn
     setTimeout(() => {
-      setPendingAction(null);
+      endGulagEscapeAttempt(informerId);
     }, 3000);
   };
 
-  const handleCancel = () => {
-    setPendingAction(null);
-  };
+  // Back to the Gulag escape choice rather than a dead end
+  const handleCancel = () => { returnToGulagChoice(informerId); };
 
   // Result screens
   if (verdict === 'guilty') {

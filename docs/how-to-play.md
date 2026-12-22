@@ -165,7 +165,12 @@ Be nice to Stalin!
 
 - **Survivor Victory**: Be the last player standing (not eliminated or in permanent Gulag)
 - **Stalin Victory**: All players are eliminated
-- **Unanimous End**: All players vote to end the game (rare!)
+- **Unanimous End**: All players agree to end the game. Open **☭ MENU** and choose
+  **END GAME & COUNT SCORES**. The comrade with the most total wealth (rubles plus
+  property and improvements, minus debts) is declared First Among Equals.
+
+> **Short on time?** Agree a finish time before you start (an hour works well) and end the
+> game from the menu when it arrives.
 
 ### How Players Are Eliminated
 

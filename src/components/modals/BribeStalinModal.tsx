@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { endGulagEscapeAttempt, returnToGulagChoice } from '../../utils/returnToGulagChoice';
 import styles from './Modal.module.css';
 
 interface BribeStalinModalProps {
@@ -11,7 +12,7 @@ interface BribeStalinModalProps {
 }
 
 export const BribeStalinModal: React.FC<BribeStalinModalProps> = ({ playerId, reason }) => {
-  const { players, submitBribe, setPendingAction } = useGameStore();
+  const { players, submitBribe } = useGameStore();
   const player = players.find((p) => p.id === playerId);
   const [bribeAmount, setBribeAmount] = useState(200);
   const [submitted, setSubmitted] = useState(false);
@@ -27,15 +28,15 @@ export const BribeStalinModal: React.FC<BribeStalinModalProps> = ({ playerId, re
     submitBribe(playerId, bribeAmount, reason);
     setSubmitted(true);
 
-    // Auto-close after showing confirmation
+    // Auto-close after showing confirmation. The bribe now waits on Stalin, and
+    // the escape attempt has used up the turn.
     setTimeout(() => {
-      setPendingAction(null);
+      endGulagEscapeAttempt(playerId);
     }, 2000);
   };
 
-  const handleCancel = () => {
-    setPendingAction(null);
-  };
+  // Back to the Gulag escape choice rather than a dead end
+  const handleCancel = () => { returnToGulagChoice(playerId); };
 
   if (submitted) {
     return (

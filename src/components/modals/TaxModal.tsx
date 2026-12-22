@@ -207,7 +207,7 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
+    <div className={styles.overlay} /* No backdrop dismissal: closing unresolved would strand the turn */>
       <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
         <div className={styles.header}>
           <span className={styles.icon}>📋</span>

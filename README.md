@@ -63,6 +63,7 @@ For detailed setup instructions, see the [How to Play Guide](docs/how-to-play.md
 - 📖 **[Game Rules](docs/communistopoly-rules.md)** - Complete rulebook with all mechanics and special abilities
 - 🎮 **[How to Play](docs/how-to-play.md)** - Quick start guide to get playing fast
 - 📊 **[Property Quick Reference](docs/property-reference.md)** - Costs, quotas, and collectivization at a glance
+- 🤖 **[Automated Play-Testing](docs/playtesting.md)** - Play whole games in a real browser to catch crashes and soft-locks (`npm run playtest`)
 - 🔧 **[Technical Specification](Designs/communistopoly-technical-spec.md)** - Architecture and implementation guide for developers
 - 🎨 **[Design Document](Designs/communistopoly-design.md)** - Visual design specifications and Soviet aesthetic guidelines
 

@@ -25,6 +25,7 @@ import { TestQuestion } from '../../data/communistTestQuestions';
 import ConfessionModal from './ConfessionModal';
 import ReviewConfessionModal from './ReviewConfessionModal';
 import { ConfirmationModal } from './ConfirmationModal';
+import { warnSoftLockGuard } from '../../utils/softLockGuard';
 
 interface DrawPartyDirectiveCaseProps {
   playerId: string;
@@ -43,6 +44,29 @@ function DrawPartyDirectiveCase({ playerId, onClose }: DrawPartyDirectiveCasePro
   if (!card) return null;
 
   return <PartyDirectiveModal card={card} playerId={playerId} onClose={onClose} />;
+}
+
+interface UnhandledActionCaseProps {
+  actionType: string;
+}
+
+/**
+ * A pending action with no modal would otherwise freeze the game invisibly.
+ * Clear it so the turn falls back to the stranded-turn END TURN button.
+ *
+ * Depends on `actionType`: this one component renders every unhandled type, so
+ * if one unhandled action replaces another, React keeps the same instance and
+ * the effect must run again to clear the new one.
+ */
+function UnhandledActionCase({ actionType }: UnhandledActionCaseProps) {
+  const setPendingAction = useGameStore((state) => state.setPendingAction);
+
+  useEffect(() => {
+    warnSoftLockGuard(`No modal for pending action "${actionType}"; clearing it so the turn can continue`);
+    setPendingAction(null);
+  }, [actionType, setPendingAction]);
+
+  return null;
 }
 
 interface DrawCommunistTestCaseProps {
@@ -392,6 +416,6 @@ export function PendingActionHandler() {
       );
 
     default:
-      return null;
+      return <UnhandledActionCase actionType={pendingAction.type} />;
   }
 }

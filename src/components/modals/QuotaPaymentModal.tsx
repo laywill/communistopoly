@@ -98,7 +98,7 @@ export function QuotaPaymentModal({ spaceId, payerId, onClose }: QuotaPaymentMod
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
+    <div className={styles.overlay} /* No backdrop dismissal: closing unresolved would strand the turn */>
       <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
         <div className={styles.header}>
           <h2 className={styles.title}>PRODUCTIVITY QUOTA DUE</h2>

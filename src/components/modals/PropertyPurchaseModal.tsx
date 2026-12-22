@@ -107,9 +107,12 @@ export function PropertyPurchaseModal({ spaceId, playerId, onClose }: PropertyPu
 
   const rankRestriction = getRankRestrictionMessage();
   const canAfford = player.rubles >= (stalinPrice ?? space.baseCost);
+  // Rules: a low-ranked player donates only if they "could afford custodianship".
+  // If they cannot afford it the donation is waived, so they must be able to leave.
+  const mustDonate = !canPurchase && isUtility && canAfford;
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
+    <div className={styles.overlay} /* No backdrop dismissal: closing unresolved would strand the turn */>
       <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
         <div className={styles.header}>
           <span className={styles.icon}>🏭</span>
@@ -187,7 +190,7 @@ export function PropertyPurchaseModal({ spaceId, playerId, onClose }: PropertyPu
 
               <div className={styles.actions}>
                 {/* Only show decline button if player can actually decline (not mandatory donation for utilities) */}
-                {(canPurchase || !isUtility) && (
+                {!mustDonate && (
                   <button className={styles.declineButton} onClick={handleDecline}>
                     DECLINE - Leave for the State
                   </button>
@@ -207,7 +210,9 @@ export function PropertyPurchaseModal({ spaceId, playerId, onClose }: PropertyPu
 
               {!canAfford && (
                 <div className={styles.insufficientFunds}>
-                  Insufficient rubles to accept this offer
+                  {!canPurchase && isUtility
+                    ? 'You cannot afford the donation, so the State waives it'
+                    : 'Insufficient rubles to accept this offer'}
                 </div>
               )}
             </div>

@@ -2,12 +2,20 @@
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
 import { useGameStore } from '../../store/gameStore';
+import { getPieceByType } from '../../data/pieces';
+import { calculateTotalWealth } from '../../store/helpers/wealthCalculation';
+import type { PieceType, PlayerStatistics } from '../../types/game';
 import './GameEndScreen.css';
+
+function pieceIcon(piece: PieceType | null): string {
+  return piece ? getPieceByType(piece)?.icon ?? '●' : '●';
+}
 
 export default function GameEndScreen() {
   const gameEndCondition = useGameStore((state) => state.gameEndCondition);
   const winnerId = useGameStore((state) => state.winnerId);
   const players = useGameStore((state) => state.players);
+  const properties = useGameStore((state) => state.properties);
   const gameStatistics = useGameStore((state) => state.gameStatistics);
   const startNewGame = useGameStore((state) => state.startNewGame);
   const resetGame = useGameStore((state) => state.resetGame);
@@ -36,6 +44,10 @@ export default function GameEndScreen() {
   };
 
   if (gameEndCondition === 'survivor' && winner) {
+    // A winner may have no stats entry (e.g. a save from before stats existed)
+    const winnerStats: PlayerStatistics | undefined = winner.id in gameStatistics.playerStats
+      ? gameStatistics.playerStats[winner.id]
+      : undefined;
     return (
       <div className="game-end-screen">
         <div className="game-end-content survivor-victory">
@@ -47,7 +59,7 @@ export default function GameEndScreen() {
 
           <div className="winner-display">
             <div className="winner-piece">
-              {winner.piece && <span className="piece-emoji">{winner.piece}</span>}
+              {winner.piece && <span className="piece-emoji">{pieceIcon(winner.piece)}</span>}
             </div>
             <h2 className="winner-name">COMRADE {winner.name.toUpperCase()}</h2>
             <p className="winner-subtitle">Has outlasted all other comrades.</p>
@@ -78,11 +90,11 @@ export default function GameEndScreen() {
               </div>
               <div className="stat-item">
                 <span className="stat-label">Time in Gulag:</span>
-                <span className="stat-value">{gameStatistics.playerStats[winner.id].totalGulagTurns} turns</span>
+                <span className="stat-value">{winnerStats?.totalGulagTurns ?? 0} turns</span>
               </div>
               <div className="stat-item">
                 <span className="stat-label">Tests Passed:</span>
-                <span className="stat-value">{gameStatistics.playerStats[winner.id].testsPassed}</span>
+                <span className="stat-value">{winnerStats?.testsPassed ?? 0}</span>
               </div>
             </div>
           </div>
@@ -93,7 +105,7 @@ export default function GameEndScreen() {
               {players.filter(p => !p.isStalin).map(p => (
                 <div key={p.id} className={`player-row ${p.isEliminated ? 'eliminated' : 'survivor'}`}>
                   <div className="player-info">
-                    <span className="player-piece">{p.piece}</span>
+                    <span className="player-piece">{pieceIcon(p.piece)}</span>
                     <span className="player-name">{p.name}</span>
                   </div>
                   <div className="player-final-stats">
@@ -168,7 +180,7 @@ export default function GameEndScreen() {
             <div className="casualties-table">
               {eliminatedPlayers.map(p => (
                 <div key={p.id} className="casualty-row">
-                  <span className="casualty-piece">{p.piece}</span>
+                  <span className="casualty-piece">{pieceIcon(p.piece)}</span>
                   <span className="casualty-name">{p.name}</span>
                   <span className="casualty-cause">
                     {p.eliminationReason?.replace(/([A-Z])/g, ' $1').trim()}
@@ -214,34 +226,42 @@ export default function GameEndScreen() {
     );
   }
 
-  if (gameEndCondition === 'unanimous') {
-    return (
+  // Every other ending (agreed end, time limit, or a missing winner) shows the
+  // standings, so the end screen can never render blank.
+  const isTimeout = gameEndCondition === 'timeout';
+  const standings = players
+    .filter(p => !p.isStalin)
+    .map(p => ({ player: p, wealth: calculateTotalWealth(p, properties) }))
+    .sort((a, b) =>
+      Number(a.player.isEliminated) - Number(b.player.isEliminated) || b.wealth - a.wealth
+    );
+
+  return (
       <div className="game-end-screen">
         <div className="game-end-content unanimous-end">
           <div className="end-header">
-            <h1 className="end-title">UNANIMOUS DECISION</h1>
+            <h1 className="end-title">{isTimeout ? 'THE PLAN IS EXTENDED' : 'THE FIVE-YEAR PLAN IS COMPLETE'}</h1>
           </div>
 
           <div className="unanimous-message">
-            <p>The comrades have unanimously voted to end the game.</p>
-            <p>Democratic centralism prevails!</p>
+            {isTimeout
+              ? <p>Three hours have passed. The Five-Year Plan extends indefinitely.</p>
+              : <p>The comrades have agreed to end the game.</p>}
+            <p>Ranked by total wealth: rubles plus property and improvements, minus debts.</p>
           </div>
 
           <div className="final-standings">
             <h3>Final Standings</h3>
             <div className="standings-table">
-              {players
-                .filter(p => !p.isStalin)
-                .sort((a, b) => (b.rubles || 0) - (a.rubles || 0))
-                .map((p, index) => (
-                  <div key={p.id} className="standing-row">
-                    <span className="standing-rank">#{index + 1}</span>
-                    <span className="standing-piece">{p.piece}</span>
-                    <span className="standing-name">{p.name}</span>
-                    <span className="standing-wealth">₽{p.rubles}</span>
-                    <span className="standing-properties">{p.properties.length} properties</span>
-                  </div>
-                ))}
+              {standings.map(({ player: p, wealth }, index) => (
+                <div key={p.id} className="standing-row">
+                  <span className="standing-rank">{index === 0 && !p.isEliminated ? '🏆' : `#${String(index + 1)}`}</span>
+                  <span className="standing-piece">{pieceIcon(p.piece)}</span>
+                  <span className="standing-name">{p.name}{p.isEliminated ? ' (eliminated)' : ''}</span>
+                  <span className="standing-wealth">₽{wealth}</span>
+                  <span className="standing-properties">{p.properties.length} properties · {formatRank(p.rank)}</span>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -273,8 +293,5 @@ export default function GameEndScreen() {
           </div>
         </div>
       </div>
-    );
-  }
-
-  return null;
+  );
 }

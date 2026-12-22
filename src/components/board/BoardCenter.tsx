@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import Dice from '../game/Dice';
+import { useStrandedTurn } from '../../hooks/useStrandedTurn';
 import styles from './BoardCenter.module.css';
 
 const BoardCenter = () => {
@@ -18,11 +19,16 @@ const BoardCenter = () => {
   const handleGulagTurn = useGameStore((state) => state.handleGulagTurn);
   const partyDirectiveDeck = useGameStore((state) => state.partyDirectiveDeck);
   const communistTestUsedQuestions = useGameStore((state) => state.communistTestUsedQuestions);
+  const finishMoving = useGameStore((state) => state.finishMoving);
+  const endTurn = useGameStore((state) => state.endTurn);
+  const isTurnStranded = useStrandedTurn();
   const setPendingAction = useGameStore((state) => state.setPendingAction);
 
   const currentPlayer = players[currentPlayerIndex];
   const [die1, die2] = dice;
-  const isDoubles = die1 === die2;
+  // Only celebrate doubles for this turn's roll, not the stale dice left from
+  // the previous turn (or the 1-1 starting dice before anyone has rolled)
+  const isDoubles = hasRolled && die1 === die2;
 
   // Handle Gulag players' turns
   useEffect(() => {
@@ -102,6 +108,18 @@ const BoardCenter = () => {
             {turnPhase === 'pre-roll' && !hasRolled && !currentPlayer.inGulag && (
               <button className={styles.rollButton} onClick={handleRoll}>
                 ROLL DICE
+              </button>
+            )}
+            {/* Keep the whole turn loop beside the dice so nobody has to scroll
+                down to the player panels to finish a turn */}
+            {turnPhase === 'moving' && !currentPlayer.inGulag && (
+              <button className={styles.rollButton} onClick={finishMoving}>
+                FINISH MOVING
+              </button>
+            )}
+            {(turnPhase === 'post-turn' || isTurnStranded) && (
+              <button className={styles.rollButton} onClick={endTurn}>
+                END TURN
               </button>
             )}
           </div>
