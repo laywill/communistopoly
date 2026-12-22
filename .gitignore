@@ -316,3 +316,5 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,linux,macos,visualstudiocode,react,node,git
+# Play-test harness output (npm run playtest)
+playtest-results/

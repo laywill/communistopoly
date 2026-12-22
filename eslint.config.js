@@ -39,6 +39,15 @@ export default defineConfig([
   pluginReact.configs.flat.recommended, // This is not a plugin object, but a shareable config object
   pluginReact.configs.flat['jsx-runtime'], // Add this if you are using React 17+
   {
+    // Node dev tooling (e.g. the play-test harness): not part of the TS project
+    files: ['scripts/**/*.mjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      globals: globals.node,
+      parserOptions: { projectService: false }
+    }
+  },
+  {
     rules: {
       'react/react-in-jsx-scope': 'off',
       'react-hooks/rules-of-hooks': 'error',

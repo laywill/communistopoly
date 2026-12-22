@@ -55,7 +55,14 @@ npm run lint          # ESLint check
 npm test -- --run     # Run all tests
 npm run test:coverage -- --run  # Coverage report
 npm run build         # Production build
+npm run playtest      # Play whole games in a real browser; fails on crashes/soft-locks
 ```
+
+`npm run playtest` is documented in `docs/playtesting.md`. Run it after any change to turn flow,
+modals or the Gulag: unit tests do not catch soft-locks between turn phases.
+
+On Windows, run Vitest from an upper-case `C:\` path. VS Code opens the folder as `c:\`, which makes
+Vitest load twice and report every file as failed with no tests run.
 
 Do not chain commands after a `cd` command as it forces the user to have to approve each command.
 Instead run the `cd` as a separate command.
