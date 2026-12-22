@@ -37,10 +37,14 @@ Checked-in documentation that is authoritative:
 ### Quality Gates
 - **Zero lint errors**: `npm run lint`
 - **All tests pass**: `npm test -- --run`
-- **Coverage thresholds**: 85% for lines, functions, branches and statements, enforced by
-  `vitest.config.ts` and checked with `npm run test:coverage -- --run`. Actual coverage on `main`
-  sits comfortably above that — the most recent CI run reported 97.68% statements and
-  92.22% branches.
+- **Coverage thresholds**: enforced by `vitest.config.ts` and checked with
+  `npm run test:coverage -- --run`. Coverage measures every file in `src/`, not only files a test
+  imports, so untested components count as uncovered (#318).
+  - `src/store`, `src/hooks`, `src/utils` and `src/data`: 85% for lines, functions, branches and
+    statements.
+  - Whole codebase: a ratchet set at the measured level (about 56% lines and 45% branches in
+    December 2026, held down by untested components). Raise it when component tests land, never
+    lower it. New component code should come with tests.
 
 ### Coding Standards
 - Full `StateCreator` typing for all Zustand slices

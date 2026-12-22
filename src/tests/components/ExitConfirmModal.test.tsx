@@ -7,6 +7,15 @@ import ExitConfirmModal from '../../components/modals/ExitConfirmModal';
 import GameScreen from '../../components/screens/GameScreen';
 import { useGameStore } from '../../store/gameStore';
 
+// Only the menu wiring is under test here: stub the rest of the screen so the
+// board, dashboards and Stalin panel are neither rendered nor measured
+vi.mock('../../components/board/Board', () => ({ default: () => null }));
+vi.mock('../../components/player/PlayerDashboard', () => ({ default: () => null }));
+vi.mock('../../components/game/GameLog', () => ({ default: () => null }));
+vi.mock('../../components/stalin/StalinPanel', () => ({ default: () => null }));
+vi.mock('../../components/modals/RulesModal', () => ({ default: () => null }));
+vi.mock('../../components/modals/PendingActionHandler', () => ({ PendingActionHandler: () => null }));
+
 describe('ExitConfirmModal', () => {
   it('renders nothing when closed', () => {
     const { container } = render(<ExitConfirmModal isOpen={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
