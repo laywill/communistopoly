@@ -4,7 +4,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-/** The game logic layers, held to the 85% bar. */
+/** Every source directory, logic layers and components alike, is held to the 85% bar. */
 const CORE_THRESHOLDS = { lines: 85, functions: 85, branches: 85, statements: 85 }
 
 export default defineConfig({
@@ -22,12 +22,14 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['node_modules/', 'src/tests/**', 'src/main.tsx', 'src/vite-env.d.ts'],
       thresholds: {
-        // Whole codebase: a ratchet at the measured level. Raise it as component
-        // tests land; never lower it.
-        lines: 55,
-        functions: 50,
-        branches: 44,
-        statements: 56,
+        // Whole codebase: a ratchet just below the measured level (99.1% lines,
+        // 96.4% branches in December 2026, #321). Raise it as coverage improves;
+        // never lower it. New code needs tests to keep it green.
+        lines: 98,
+        functions: 99,
+        branches: 95,
+        statements: 98,
+        'src/components/**': CORE_THRESHOLDS,
         'src/store/**': CORE_THRESHOLDS,
         'src/hooks/**': CORE_THRESHOLDS,
         'src/utils/**': CORE_THRESHOLDS,

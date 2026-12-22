@@ -285,8 +285,10 @@ src/tests/
     └── content/   # Cards, abilities
 ```
 
-Coverage thresholds (lines, functions, branches, statements) are enforced at 85% in
-`vitest.config.ts:18-23`.
+Coverage is measured over every file in `src/` and enforced in `vitest.config.ts`: 85%
+(lines, functions, branches, statements) for each of `src/components`, `src/store`,
+`src/hooks`, `src/utils` and `src/data`, plus a whole-codebase ratchet set just below the
+measured level (98% lines, 95% branches).
 
 ```bash
 npm run lint                     # ESLint, --max-warnings 0
