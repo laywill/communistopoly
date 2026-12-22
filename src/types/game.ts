@@ -218,7 +218,7 @@ export type PendingActionType =
   | 'ministry-truth-approval'
   | 'kgb-test-preview'
   | 'pravda-press-revote'
-  | 'tribunal'
+// No 'tribunal': tribunals run through `activeTribunal`, not a pending action
 
 export interface PendingAction {
   type: PendingActionType

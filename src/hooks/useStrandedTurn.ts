@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { useGameStore } from '../store/gameStore'
+import { warnSoftLockGuard } from '../utils/softLockGuard'
 
 /** How long the turn must sit unresolved before the escape hatch appears. */
 export const STRANDED_TURN_DELAY_MS = 1500
@@ -39,7 +40,14 @@ export function useStrandedTurn (): boolean {
       setIsStranded(false)
       return
     }
-    const timer = setTimeout(() => { setIsStranded(true) }, STRANDED_TURN_DELAY_MS)
+    const timer = setTimeout(() => {
+      const { turnPhase, players, currentPlayerIndex } = useGameStore.getState()
+      const current = players[currentPlayerIndex] as (typeof players)[number] | undefined
+      warnSoftLockGuard(
+        `${current?.name ?? 'The current player'} has no way to move on from "${turnPhase}"; offering END TURN`
+      )
+      setIsStranded(true)
+    }, STRANDED_TURN_DELAY_MS)
     return () => { clearTimeout(timer) }
   }, [isUnresolved])
 

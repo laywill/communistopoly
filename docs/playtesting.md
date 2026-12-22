@@ -8,7 +8,7 @@ be played start to finish without crashing or getting stuck. The play-test harne
 drives the real app in a real browser and plays whole games, clicking through every modal the way a
 player would.
 
-It found five soft-locks and a crash that the unit tests missed (see #308). Run it before any
+It found six soft-locks and a crash that the unit tests missed (see #308). Run it before any
 "real" game night, and after any change to turn flow, modals or the Gulag.
 
 ## Quick start
@@ -19,7 +19,7 @@ npm run playtest
 ```
 
 That starts its own Vite server on a free port, plays 3 games (4, 5 then 6 players), ends each one
-from the in-game menu, prints a report and exits **non-zero if any game crashed or soft-locked**.
+from the in-game menu, prints a report and exits **non-zero if any game crashed, soft-locked or needed a safety net**.
 
 The harness uses `playwright-core` with the browser already installed on your machine, so there is no
 browser download. It uses Edge on Windows and Chrome elsewhere.
@@ -70,6 +70,10 @@ appeared, and a verdict:
 - **SOFT-LOCK**: the game state did not change for 25 consecutive steps. Nothing the harness could
   press moved the game on, so a real family would be stuck too. A screenshot is saved as
   `soft-lock.png`.
+- **SAFETY NET**: a soft-lock safety net stepped in. The game stayed playable, either because
+  `useStrandedTurn` offered END TURN or because `PendingActionHandler` cleared an action it cannot
+  render, but a real soft-lock sits behind it. The console line tagged `[soft-lock guard]` says
+  which, and real players would see an unexplained END TURN. Treat it as a bug.
 
 **Stalls** are logged when the state is unchanged for 6 steps. They are usually harmless: some result
 screens (STOY pilfering, test results, bribe confirmation) close themselves on a timer and have no

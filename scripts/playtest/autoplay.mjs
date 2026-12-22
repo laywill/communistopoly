@@ -30,6 +30,8 @@ const GAMES = Number(opts.games)
 const STEPS = Number(opts.steps)
 const OUT = path.resolve(opts.out)
 const SAVE_KEY = 'communistopoly-save'
+/** Must match SOFT_LOCK_GUARD_TAG in src/utils/softLockGuard.ts. */
+const SOFT_LOCK_GUARD_TAG = '[soft-lock guard]'
 /** Unchanged state for this many steps is logged as a possible stall (timed result screens trigger it briefly). */
 const STALL_WARN_STEPS = 6
 /** Unchanged state for this many steps is a soft-lock: the game cannot continue. */
@@ -153,8 +155,14 @@ async function playGame (browser, url, gameNo) {
   fs.mkdirSync(dir, { recursive: true })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
+  const guardTrips = []
   page.on('dialog', (d) => { void d.accept() })
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 400)) })
+  page.on('console', (m) => {
+    const text = m.text()
+    if (m.type() === 'error') errors.push(text.slice(0, 400))
+    // A safety net kept the game playable, but a real soft-lock sits behind it
+    else if (text.includes(SOFT_LOCK_GUARD_TAG)) guardTrips.push(text.slice(0, 400))
+  })
   page.on('pageerror', (e) => { errors.push(`PAGE ERROR: ${e.message}`) })
 
   await setUpGame(page, url, playerCount)
@@ -209,6 +217,7 @@ async function playGame (browser, url, gameNo) {
       .map((p) => `${p.name}(${String(p.piece)}) ₽${String(p.rubles)} ${p.rank}${p.inGulag ? ' gulag' : ''}${p.isEliminated ? ' ELIMINATED' : ''}`),
     modalsSeen: [...ctx.modalsSeen].map(([k, v]) => `${k}×${String(v)}`),
     errors: [...new Set(errors)],
+    guardTrips: [...new Set(guardTrips)],
     stalls,
     softLock,
     standings
@@ -224,7 +233,7 @@ try {
   for (let g = 1; g <= GAMES; g++) {
     const r = await playGame(browser, server.url, g)
     results.push(r)
-    const verdict = r.softLock ? 'SOFT-LOCK' : r.errors.length > 0 ? 'ERRORS' : 'ok'
+    const verdict = r.softLock ? 'SOFT-LOCK' : r.errors.length > 0 ? 'ERRORS' : r.guardTrips.length > 0 ? 'SAFETY NET' : 'ok'
     console.log(`\n=== Game ${String(g)}: ${String(r.playerCount)} players, ${String(r.rounds)} rounds — ${verdict}`)
     console.log(`  ${r.players.join('\n  ')}`)
     if (r.standings.length > 0) console.log(`  standings: ${r.standings.join(' | ')}`)
@@ -232,12 +241,13 @@ try {
     if (r.stalls.length > 0) console.log(`  stalls (often harmless timed screens):\n    ${r.stalls.join('\n    ')}`)
     if (r.softLock) console.log(`  SOFT-LOCK: ${r.softLock}`)
     if (r.errors.length > 0) console.log(`  ERRORS:\n    ${r.errors.join('\n    ')}`)
+    if (r.guardTrips.length > 0) console.log(`  SAFETY NET (a soft-lock was papered over):\n    ${r.guardTrips.join('\n    ')}`)
   }
 } finally {
   await browser.close()
   await server.close()
 }
 fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(results, null, 2))
-const failed = results.filter((r) => r.softLock || r.errors.length > 0)
+const failed = results.filter((r) => r.softLock || r.errors.length > 0 || r.guardTrips.length > 0)
 console.log(`\n${String(results.length - failed.length)}/${String(results.length)} games clean. Output: ${OUT}`)
 process.exitCode = failed.length > 0 ? 1 : 0

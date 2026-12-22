@@ -163,7 +163,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handleRequestVoucher}
-                disabled={isRolling}
+              disabled={isRolling}
               className={styles.primaryButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >
@@ -181,7 +181,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handleInformOnComrade}
-                disabled={isRolling}
+              disabled={isRolling}
               className={styles.dangerButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >
@@ -199,7 +199,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handleBribeStalin}
-                disabled={isRolling}
+              disabled={isRolling}
               className={styles.stalinButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >
