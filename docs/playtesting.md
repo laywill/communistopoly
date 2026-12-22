@@ -28,15 +28,15 @@ browser download. It uses Edge on Windows and Chrome elsewhere.
 
 Pass options after `--`, for example `npm run playtest -- --games 6 --steps 800`.
 
-| Option            | Default            | Meaning                                                           |
-|-------------------|--------------------|-------------------------------------------------------------------|
-| `--games <n>`     | `3`                | Number of games, played one after another                         |
-| `--steps <n>`     | `500`              | Maximum actions per game. About 20–30 steps make one round        |
-| `--players <n>`   | cycles 4, 5, 6     | Fixed player count, from 3 to 6, including Stalin                 |
-| `--seed <n>`      | `1`                | Seeds the harness's choices: pieces, which buttons it presses      |
-| `--out <dir>`     | `playtest-results` | Output directory (gitignored)                                     |
-| `--url <url>`     | —                  | Use an already-running server instead of starting one             |
-| `--headed`        | off                | Show the browser window so you can watch it play                  |
+| Option          | Default            | Meaning                                                       |
+|-----------------|--------------------|---------------------------------------------------------------|
+| `--games <n>`   | `3`                | Number of games, played one after another                     |
+| `--steps <n>`   | `500`              | Maximum actions per game. About 20–30 steps make one round    |
+| `--players <n>` | cycles 4, 5, 6     | Fixed player count, from 3 to 6, including Stalin             |
+| `--seed <n>`    | `1`                | Seeds the harness's choices: pieces, which buttons it presses |
+| `--out <dir>`   | `playtest-results` | Output directory (gitignored)                                 |
+| `--url <url>`   | —                  | Use an already-running server instead of starting one         |
+| `--headed`      | off                | Show the browser window so you can watch it play              |
 
 Set `PLAYTEST_BROWSER=chrome`, `msedge` or `chromium` to choose the browser.
 
@@ -77,13 +77,13 @@ buttons. A stall only matters if it turns into a soft-lock.
 
 Each game's directory under `playtest-results/game-N/` holds:
 
-| File                 | Contents                                                           |
-|----------------------|--------------------------------------------------------------------|
-| `steps.log`          | Every step: whose turn, the phase, and what was pressed            |
-| `game-log.json`      | The in-game log (the Official Party Record)                        |
-| `final.png`          | Full-page screenshot at the end (the standings screen if it ended) |
-| `stall-step-N.png`   | Screenshot at each stall                                           |
-| `soft-lock.png`      | Screenshot of the soft-lock, if any                                |
+| File               | Contents                                                           |
+|--------------------|--------------------------------------------------------------------|
+| `steps.log`        | Every step: whose turn, the phase, and what was pressed            |
+| `game-log.json`    | The in-game log (the Official Party Record)                        |
+| `final.png`        | Full-page screenshot at the end (the standings screen if it ended) |
+| `stall-step-N.png` | Screenshot at each stall                                           |
+| `soft-lock.png`    | Screenshot of the soft-lock, if any                                |
 
 `summary.json` in the output root has the results for every game.
 
