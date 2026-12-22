@@ -1,7 +1,7 @@
 // Copyright © 2025 William Lay
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import styles from './Modal.module.css';
 
@@ -13,6 +13,12 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
   const { players, dice, rollDice, finishRolling, attemptGulagEscape } = useGameStore();
   const player = players.find((p) => p.id === playerId);
   const [isRolling, setIsRolling] = useState(false);
+  // The escape roll resolves on a timer. If the modal closes first, the timer
+  // must not fire into the next player's turn (it would call finishRolling for them).
+  const rollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (rollTimer.current) clearTimeout(rollTimer.current);
+  }, []);
 
   if (!player?.inGulag) return null;
 
@@ -23,7 +29,8 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
     rollDice();
 
     // After dice animation, check result
-    setTimeout(() => {
+    rollTimer.current = setTimeout(() => {
+      rollTimer.current = null;
       finishRolling();
       attemptGulagEscape(playerId, 'roll');
       setIsRolling(false);
@@ -31,7 +38,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
   };
 
   const handlePayForEscape = () => {
-    if (player.rubles >= 500) {
+    if (player.rubles >= 500 && !isRolling) {
       attemptGulagEscape(playerId, 'pay');
     }
   };
@@ -90,6 +97,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
               </h3>
               <button
                 onClick={handleUseGulagCard}
+                disabled={isRolling}
                 className={styles.primaryButton}
                 style={{
                   width: '100%',
@@ -135,7 +143,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handlePayForEscape}
-              disabled={!canAffordRehabilitation}
+              disabled={!canAffordRehabilitation || isRolling}
               className={canAffordRehabilitation ? styles.primaryButton : styles.disabledButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >
@@ -155,6 +163,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handleRequestVoucher}
+                disabled={isRolling}
               className={styles.primaryButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >
@@ -172,6 +181,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handleInformOnComrade}
+                disabled={isRolling}
               className={styles.dangerButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >
@@ -189,6 +199,7 @@ export const GulagEscapeModal: React.FC<GulagEscapeModalProps> = ({ playerId }) 
             </h3>
             <button
               onClick={handleBribeStalin}
+                disabled={isRolling}
               className={styles.stalinButton}
               style={{ width: '100%', padding: '16px', fontSize: '16px' }}
             >

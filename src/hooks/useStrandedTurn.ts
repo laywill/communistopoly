@@ -8,18 +8,30 @@ import { useGameStore } from '../store/gameStore'
 export const STRANDED_TURN_DELAY_MS = 1500
 
 /**
- * Detects a turn that is stuck in the `resolving` phase with no pending action
- * to resolve it. Normally a modal moves the turn on to `post-turn`; if a modal
- * is ever closed without doing so, the player would have no Roll or End Turn
- * button and the game would soft-lock. Callers use this to offer END TURN.
+ * Detects a turn the player has no button to move on from, so callers can
+ * offer END TURN instead of soft-locking the game:
+ *
+ * - stuck in `resolving` with no pending action (a modal closed without
+ *   moving the turn on to `post-turn`)
+ * - a Gulag prisoner at `pre-roll` with no pending action. Prisoners have no
+ *   Roll button and the escape choice only opens at the start of the turn, so
+ *   this happens after an inform, a declined voucher, or a bribe Stalin has
+ *   not accepted. The escape attempt has used up their turn.
+ * - a Gulag prisoner in `moving` with no pending action (a stray dice
+ *   completion), since FINISH MOVING is hidden for prisoners
  *
  * The flag only turns on after a short delay so it never flashes during the
- * normal, momentary gap between landing on a space and its modal opening.
+ * normal, momentary gaps (landing on a space before its modal opens, or the
+ * start of a Gulag turn before the escape choice appears).
  */
 export function useStrandedTurn (): boolean {
-  const isUnresolved = useGameStore(
-    (state) => state.gamePhase === 'playing' && state.turnPhase === 'resolving' && state.pendingAction === null
-  )
+  const isUnresolved = useGameStore((state) => {
+    if (state.gamePhase !== 'playing' || state.pendingAction !== null) return false
+    if (state.turnPhase === 'resolving') return true
+    const current = state.players[state.currentPlayerIndex] as (typeof state.players)[number] | undefined
+    // Prisoners have no Roll or Finish Moving button
+    return (state.turnPhase === 'pre-roll' || state.turnPhase === 'moving') && current?.inGulag === true
+  })
   const [isStranded, setIsStranded] = useState(false)
 
   useEffect(() => {

@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { returnToGulagChoice } from '../../utils/returnToGulagChoice';
 import styles from './Modal.module.css';
 import { ConfirmationModal } from './ConfirmationModal';
 
@@ -63,9 +64,8 @@ export const VoucherRequestModal: React.FC<VoucherRequestModalProps> = ({ prison
     }, 2000);
   };
 
-  const handleCancel = () => {
-    setPendingAction(null);
-  };
+  // Back to the Gulag escape choice rather than a dead end
+  const handleCancel = () => { returnToGulagChoice(prisonerId); };
 
   if (voucherResponse === 'accepted') {
     return (

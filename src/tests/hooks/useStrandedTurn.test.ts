@@ -41,6 +41,49 @@ describe('useStrandedTurn', () => {
     expect(result.current).toBe(true)
   })
 
+  it('flags a Gulag prisoner left at pre-roll with nothing to resolve', () => {
+    useGameStore.getState().initializePlayers([
+      { name: 'Ann', piece: 'hammer', isStalin: false },
+      { name: 'Ben', piece: 'sickle', isStalin: false }
+    ])
+    const prisoner = useGameStore.getState().players[0]
+    useGameStore.getState().updatePlayer(prisoner.id, { inGulag: true })
+    useGameStore.setState({ gamePhase: 'playing', currentPlayerIndex: 0, turnPhase: 'pre-roll', pendingAction: null })
+
+    const { result } = renderHook(() => useStrandedTurn())
+    act(() => { vi.advanceTimersByTime(STRANDED_TURN_DELAY_MS) })
+
+    expect(result.current).toBe(true)
+  })
+
+  it('flags a Gulag prisoner left in the moving phase, who has no Finish Moving button', () => {
+    useGameStore.getState().initializePlayers([
+      { name: 'Ann', piece: 'hammer', isStalin: false },
+      { name: 'Ben', piece: 'sickle', isStalin: false }
+    ])
+    const prisoner = useGameStore.getState().players[0]
+    useGameStore.getState().updatePlayer(prisoner.id, { inGulag: true })
+    useGameStore.setState({ gamePhase: 'playing', currentPlayerIndex: 0, turnPhase: 'moving', pendingAction: null })
+
+    const { result } = renderHook(() => useStrandedTurn())
+    act(() => { vi.advanceTimersByTime(STRANDED_TURN_DELAY_MS) })
+
+    expect(result.current).toBe(true)
+  })
+
+  it('does not flag a free player at pre-roll, who has the Roll button', () => {
+    useGameStore.getState().initializePlayers([
+      { name: 'Ann', piece: 'hammer', isStalin: false },
+      { name: 'Ben', piece: 'sickle', isStalin: false }
+    ])
+    useGameStore.setState({ gamePhase: 'playing', currentPlayerIndex: 0, turnPhase: 'pre-roll', pendingAction: null })
+
+    const { result } = renderHook(() => useStrandedTurn())
+    act(() => { vi.advanceTimersByTime(STRANDED_TURN_DELAY_MS * 2) })
+
+    expect(result.current).toBe(false)
+  })
+
   it('resets once the turn moves on', () => {
     useGameStore.setState({ turnPhase: 'resolving', pendingAction: null })
     const { result } = renderHook(() => useStrandedTurn())

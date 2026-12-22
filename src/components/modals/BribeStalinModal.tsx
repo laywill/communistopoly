@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { returnToGulagChoice } from '../../utils/returnToGulagChoice';
 import styles from './Modal.module.css';
 
 interface BribeStalinModalProps {
@@ -33,9 +34,8 @@ export const BribeStalinModal: React.FC<BribeStalinModalProps> = ({ playerId, re
     }, 2000);
   };
 
-  const handleCancel = () => {
-    setPendingAction(null);
-  };
+  // Back to the Gulag escape choice rather than a dead end
+  const handleCancel = () => { returnToGulagChoice(playerId); };
 
   if (submitted) {
     return (

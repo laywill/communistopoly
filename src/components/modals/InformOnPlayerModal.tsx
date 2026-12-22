@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { returnToGulagChoice } from '../../utils/returnToGulagChoice';
 import { canBeDenouncedBy } from '../../utils/pieceAbilityUtils';
 import styles from './Modal.module.css';
 import { ConfirmationModal } from './ConfirmationModal';
@@ -109,9 +110,8 @@ export const InformOnPlayerModal: React.FC<InformOnPlayerModalProps> = ({ inform
     }, 3000);
   };
 
-  const handleCancel = () => {
-    setPendingAction(null);
-  };
+  // Back to the Gulag escape choice rather than a dead end
+  const handleCancel = () => { returnToGulagChoice(informerId); };
 
   // Result screens
   if (verdict === 'guilty') {
