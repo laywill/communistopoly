@@ -39,7 +39,12 @@ export function BreadlineModal({ landingPlayerId, onClose }: BreadlineModalProps
     return null;
   }
 
-  const currentContributorProperties = properties.filter((p) => p.custodianId === currentContributor.id && !p.mortgaged);
+  // Everyone else may be in the Gulag or eliminated: nobody can contribute,
+  // so skip straight to the (empty) results rather than crash
+  const noContributors = eligibleContributors.length === 0;
+  const currentContributorProperties = noContributors
+    ? []
+    : properties.filter((p) => p.custodianId === currentContributor.id && !p.mortgaged);
 
   const handleContribution = (type: 'rubles' | 'property' | 'favour' | 'refuse') => {
     if (type === 'rubles') {
@@ -117,7 +122,7 @@ export function BreadlineModal({ landingPlayerId, onClose }: BreadlineModalProps
     onClose();
   };
 
-  if (showResults) {
+  if (showResults || noContributors) {
     const rublesReceived = contributions.filter((c) => c.type === 'rubles').length * 50;
     const propertiesReceived = contributions.filter((c) => c.type === 'property');
     const favoursReceived = contributions.filter((c) => c.type === 'favour');
