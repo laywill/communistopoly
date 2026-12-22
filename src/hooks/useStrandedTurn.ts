@@ -9,15 +9,17 @@ import { warnSoftLockGuard } from '../utils/softLockGuard'
 export const STRANDED_TURN_DELAY_MS = 1500
 
 /**
- * Detects a turn the player has no button to move on from, so callers can
- * offer END TURN instead of soft-locking the game:
+ * Safety net: detects a turn the player has no button to move on from, so
+ * callers can offer END TURN instead of soft-locking the game. No normal flow
+ * should rely on it. Each time it fires it logs a `[soft-lock guard]` warning
+ * and the play-test harness fails the run:
  *
  * - stuck in `resolving` with no pending action (a modal closed without
  *   moving the turn on to `post-turn`)
  * - a Gulag prisoner at `pre-roll` with no pending action. Prisoners have no
- *   Roll button and the escape choice only opens at the start of the turn, so
- *   this happens after an inform, a declined voucher, or a bribe Stalin has
- *   not accepted. The escape attempt has used up their turn.
+ *   Roll button and the escape choice only opens at the start of the turn.
+ *   Escape sub-options must end with `endGulagEscapeAttempt` or
+ *   `returnToGulagChoice` to avoid this.
  * - a Gulag prisoner in `moving` with no pending action (a stray dice
  *   completion), since FINISH MOVING is hidden for prisoners
  *

@@ -1,9 +1,9 @@
 // Copyright © 2025 William Lay
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useGameStore } from '../../store/gameStore';
 import { BOARD_SPACES } from '../../data/spaces';
 import { PropertyPurchaseModal } from '../../components/modals/PropertyPurchaseModal';
@@ -96,5 +96,57 @@ describe('Gulag escape sub-options: Cancel returns to the escape choice', () => 
       type: 'gulag-escape-choice',
       data: { playerId: ANN },
     });
+  });
+});
+
+describe('Gulag escape sub-options: a failed or pending attempt ends the turn', () => {
+  // These used to leave the prisoner at 'pre-roll' with no button to press,
+  // relying on the stranded-turn safety net to offer END TURN
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setUpGame();
+    useGameStore.getState().updatePlayer(ANN, { inGulag: true, gulagTurns: 1 });
+    useGameStore.setState({ turnPhase: 'pre-roll', pendingAction: { type: 'bribe-stalin', data: { playerId: ANN } } });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function expectTurnEndedAfter(ms: number) {
+    expect(useGameStore.getState().turnPhase).toBe('pre-roll');
+    act(() => { vi.advanceTimersByTime(ms); });
+    expect(useGameStore.getState().pendingAction).toBeNull();
+    expect(useGameStore.getState().turnPhase).toBe('post-turn');
+  }
+
+  it('a bribe left with Stalin', () => {
+    render(<BribeStalinModal playerId={ANN} reason="gulag-escape" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Bribe to Stalin' }));
+
+    expect(useGameStore.getState().pendingBribes).toHaveLength(1);
+    expectTurnEndedAfter(2000);
+  });
+
+  it('a voucher request the comrade declines', () => {
+    render(<VoucherRequestModal prisonerId={ANN} />);
+
+    fireEvent.click(screen.getByText('Ben'));
+    fireEvent.click(screen.getByRole('button', { name: 'Request Voucher' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+
+    expectTurnEndedAfter(2000);
+  });
+
+  it('an accusation Stalin finds innocent', () => {
+    render(<InformOnPlayerModal informerId={ANN} />);
+
+    fireEvent.click(screen.getByText('Ben'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hoarding grain' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Accusation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Innocent' }));
+
+    expectTurnEndedAfter(3000);
   });
 });

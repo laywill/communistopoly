@@ -72,7 +72,7 @@ Do not chain commands after a `cd` command as it forces the user to have to appr
 Instead run the `cd` as a separate command.
 
 ## File Structure
-```
+```text
 src/
 ├── components/       # UI components (board, game, modals, player, property, screens, stalin)
 ├── data/             # Static game data (board spaces, cards, pieces)
