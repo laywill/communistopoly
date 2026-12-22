@@ -74,14 +74,14 @@ describe('ConfirmationModal', () => {
     const { container } = render(<ConfirmationModal {...defaultProps} />);
 
     const header = container.querySelector('h2')?.parentElement;
-    expect(header).toHaveStyle({ background: 'var(--color-soviet-red)' });
+    expect(header?.style.background).toBe('var(--color-soviet-red)');
   });
 
   it('should render with stalin variant styling', () => {
     const { container } = render(<ConfirmationModal {...defaultProps} variant="stalin" />);
 
     const header = container.querySelector('h2')?.parentElement;
-    expect(header).toHaveStyle({ background: 'var(--color-steel-blue)' });
+    expect(header?.style.background).toBe('var(--color-steel-blue)');
 
     const confirmButton = screen.getByText('Confirm');
     expect(confirmButton.className).toContain('stalinButton');
@@ -91,7 +91,7 @@ describe('ConfirmationModal', () => {
     const { container } = render(<ConfirmationModal {...defaultProps} variant="danger" />);
 
     const header = container.querySelector('h2')?.parentElement;
-    expect(header).toHaveStyle({ background: 'var(--color-blood-burgundy)' });
+    expect(header?.style.background).toBe('var(--color-blood-burgundy)');
 
     const confirmButton = screen.getByText('Confirm');
     expect(confirmButton.className).toContain('dangerButton');
