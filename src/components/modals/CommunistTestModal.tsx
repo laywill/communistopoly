@@ -29,23 +29,22 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
   }
 
   const handleMarkAnswer = (correct: boolean) => {
-    setIsCorrect(correct)
+    setPhase('result')
 
-    // For trick questions, show Stalin deciding
-    if (question.difficulty === 'trick') {
-      setPhase('result')
-    } else {
-      // Apply effects immediately
-      answerCommunistTest(question, correct ? question.answer : 'wrong', stalinPlayerId ?? '')
-      setPhase('result')
-    }
+    // For trick questions, Stalin judges next: leave isCorrect unset so his
+    // decision screen shows. (Setting it here skipped that screen, the answer
+    // was never applied, and the turn stayed stuck in 'resolving'.)
+    if (question.difficulty === 'trick') return
+
+    setIsCorrect(correct)
+    answerCommunistTest(question, correct ? question.answer : 'wrong', stalinPlayerId ?? '')
   }
 
   const handleStalinDecision = (decision: 'reward' | 'punish' | 'neutral') => {
     // For trick questions, Stalin decides the outcome
     const fakeCorrect = decision === 'reward'
+    setIsCorrect(fakeCorrect)
     answerCommunistTest(question, fakeCorrect ? question.answer : 'wrong', stalinPlayerId ?? '')
-    setPhase('result')
   }
 
   const handleClose = () => {
