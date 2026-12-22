@@ -169,26 +169,9 @@ describe('propertySlice / tradeSlice / debt - branch coverage', () => {
       expect(getProperty(99)).toBeUndefined()
       expect(useGameStore.getState().activeTradeOffers).toEqual([])
     })
-
-    it('transfers a State-held property without touching any previous owner', () => {
-      seedTrade(items({ properties: ['8'] }), items())
-
-      useGameStore.getState().acceptTrade('trade-1')
-
-      expect(getProperty(8)?.custodianId).toBe('player-1')
-      expect(getPlayer('player-1').properties).toEqual(['8'])
-      expect(getPlayer('player-0').properties).toEqual([])
-    })
-
-    it('transfers a property whose recorded custodian no longer exists', () => {
-      patchProperty(9, { custodianId: 'ghost' })
-      seedTrade(items(), items({ properties: ['9'] }))
-
-      useGameStore.getState().acceptTrade('trade-1')
-
-      expect(getProperty(9)?.custodianId).toBe('player-0')
-      expect(getPlayer('player-0').properties).toEqual(['9'])
-    })
+    // acceptTrade does not yet check that each property is still held by the
+    // party trading it (#332), so transfers of State-held or orphaned
+    // properties are deliberately left untested rather than pinned.
   })
 
   describe('createDebt()', () => {

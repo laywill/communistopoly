@@ -1,7 +1,7 @@
 // Copyright © 2025 William Lay
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PendingActionHandler } from '../../components/modals/PendingActionHandler';
 import { useGameStore } from '../../store/gameStore';
@@ -15,6 +15,14 @@ const REVOLUTIONARY_CONTRIBUTION = 4;
 const MOSCOW_STATION = 5;
 const ELECTRICITY_BOARD = 12;
 const UNOWNED_PROPERTY = 3;
+
+// resetGame() resets data but not actions, so restore the whole store (actions
+// included) after each test: some tests swap store actions for spies.
+const pristineState = useGameStore.getState();
+afterEach(() => {
+  vi.restoreAllMocks();
+  useGameStore.setState(pristineState, true);
+});
 
 /** Stalin, then Ann (current player, in the Gulag) and Ben, who holds what Ann lands on. */
 function setUpGame() {

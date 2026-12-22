@@ -145,18 +145,16 @@ describe('CommunistTestModal - question and result branches', () => {
     expect(getPlayer(annId).consecutiveFailedTests).toBe(1)
   })
 
-  it('shows the penalty after a run of failures ends in a demotion', () => {
-    // The third consecutive failure demotes and resets the counter in the store.
-    // Only the penalty text is asserted: the demotion notice is a suspected bug
-    // (it keys off the post-update counter plus one, see the coverage report).
+  it('still shows the penalty when the player already has a run of failures', () => {
+    // Only the penalty is asserted. When the demotion happens, and when its
+    // notice shows, both disagree with the rules today (#329).
     useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 2, rank: 'partyMember' })
     render(<CommunistTestModal question={HARD} testedPlayerId={annId} onClose={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
 
     expect(screen.getByText(/pays penalty/)).toHaveTextContent('Ann pays penalty ₽100')
-    expect(getPlayer(annId).rank).toBe('proletariat')
-    expect(getPlayer(annId).consecutiveFailedTests).toBe(0)
+    expect(getPlayer(annId).rubles).toBe(900)
   })
 
   it('shows no penalty block for a wrong answer to a question without a penalty', () => {
@@ -231,7 +229,8 @@ describe('CommunistTestModal - trick question judgement screen', () => {
     expect(screen.getByText(/you must judge/)).toHaveTextContent("Stalin, you must judge Ann's answer.")
   })
 
-  it('shows a correct verdict without a reward block once Stalin rewards the answer', () => {
+  it('shows the result screen and ends the turn once Stalin rewards the answer', () => {
+    // The reward amount itself is not asserted: trick-question scoring is #320.
     render(<CommunistTestModal question={TRICK} testedPlayerId={annId} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: '✓ CORRECT' }))
 
@@ -239,7 +238,6 @@ describe('CommunistTestModal - trick question judgement screen', () => {
 
     expect(screen.getByText('TEST RESULT')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '✓ CORRECT' })).toBeInTheDocument()
-    expect(screen.queryByText(/receives/)).not.toBeInTheDocument()
     expect(useGameStore.getState().turnPhase).toBe('post-turn')
   })
 })

@@ -169,7 +169,9 @@ describe('social slices - branch coverage', () => {
 
       useGameStore.getState().resolveGreatPurge()
 
-      expect(lastLog()).toBe('The Great Purge is complete. Unknown received the most votes (2) and have been sent to the Gulag!')
+      // Only the name fallback is asserted: the log's "sent to the Gulag" wording
+      // is wrong when nobody could be sent (#331).
+      expect(lastLog()).toContain('Unknown received the most votes (2)')
       expect(useGameStore.getState().activeGreatPurge).toBeNull()
       expect(useGameStore.getState().players.some(p => p.inGulag)).toBe(false)
     })

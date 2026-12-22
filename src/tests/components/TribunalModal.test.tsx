@@ -259,13 +259,15 @@ describe('TribunalModal - witness requirement at judgement', () => {
 describe('TribunalModal - verdicts', () => {
   beforeEach(setUpGame);
 
-  it('GUILTY sends the accused to the Gulag, pays the accuser and closes the tribunal', () => {
+  it('GUILTY sends the accused to the Gulag, demotes them, pays the accuser and closes the tribunal', () => {
+    useGameStore.getState().updatePlayer(BEN, { rank: 'partyMember' });
     openTribunal({ phase: 'judgement', requiredWitnesses: 0 });
     const { container } = render(<TribunalModal />);
 
     fireEvent.click(guiltyButton());
 
     expect(player(BEN).inGulag).toBe(true);
+    expect(player(BEN).rank).toBe('proletariat');
     expect(player(ANN).rubles).toBe(1600);
     expect(useGameStore.getState().activeTribunal).toBeNull();
     expect(container).toBeEmptyDOMElement();

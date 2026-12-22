@@ -89,12 +89,14 @@ describe('StalinPanel - pending bribes', () => {
   it('rejecting a bribe confiscates the money but keeps the prisoner in the Gulag', () => {
     useGameStore.getState().updatePlayer(BEN, { inGulag: true, gulagTurns: 1 });
     useGameStore.getState().submitBribe(BEN, 150, 'gulag-escape');
+    const treasuryBefore = useGameStore.getState().stateTreasury;
     render(<StalinPanel />);
 
     fireEvent.click(screen.getByRole('button', { name: '✗ REJECT' }));
 
     expect(player(BEN).inGulag).toBe(true);
     expect(player(BEN).rubles).toBe(1350);
+    expect(useGameStore.getState().stateTreasury).toBe(treasuryBefore + 150);
     expect(useGameStore.getState().pendingBribes).toHaveLength(0);
   });
 

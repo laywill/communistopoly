@@ -288,7 +288,7 @@ src/tests/
 Coverage is measured over every file in `src/` and enforced in `vitest.config.ts`: 85%
 (lines, functions, branches, statements) for each of `src/components`, `src/store`,
 `src/hooks`, `src/utils` and `src/data`, plus a whole-codebase ratchet set just below the
-measured level (98% lines, 95% branches).
+measured level (98% lines, 99% functions, 95% branches, 98% statements).
 
 ```bash
 npm run lint                     # ESLint, --max-warnings 0

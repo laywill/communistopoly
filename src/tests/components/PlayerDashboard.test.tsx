@@ -336,7 +336,10 @@ describe('PlayerDashboard - turn controls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'FINISH MOVING' }));
 
-    expect(useGameStore.getState().turnPhase).not.toBe('moving');
+    // Ann starts on STOY, so resolving her space offers the STOY pilfer
+    const { turnPhase, pendingAction } = useGameStore.getState();
+    expect(turnPhase).toBe('resolving');
+    expect(pendingAction?.type).toBe('stoy-pilfer');
     expect(screen.queryByRole('button', { name: 'FINISH MOVING' })).not.toBeInTheDocument();
   });
 

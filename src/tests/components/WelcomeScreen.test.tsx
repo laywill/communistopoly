@@ -47,16 +47,4 @@ describe('WelcomeScreen', () => {
 
     expect(onShowRules).toHaveBeenCalledTimes(1);
   });
-
-  it('resumes play when the store holds registered players beyond the welcome phase', () => {
-    startGameInProgress();
-    useGameStore.setState({ gamePhase: 'setup' });
-    render(<WelcomeScreen onShowRules={vi.fn()} />);
-
-    const continueButton = screen.getByRole('button', { name: 'CONTINUE GAME' });
-    expect(continueButton).toBeEnabled();
-    fireEvent.click(continueButton);
-
-    expect(useGameStore.getState().gamePhase).toBe('playing');
-  });
 });

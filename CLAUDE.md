@@ -42,9 +42,10 @@ Checked-in documentation that is authoritative:
   imports, so untested components count as uncovered (#318).
   - `src/components`, `src/store`, `src/hooks`, `src/utils` and `src/data`: 85% for lines,
     functions, branches and statements.
-  - Whole codebase: a ratchet set just below the measured level (98% lines, 95% branches; measured
-    99.1% and 96.4% in December 2026, #321). Raise it as coverage improves, never lower it. New
-    code, components included, must come with tests or CI fails.
+  - Whole codebase: a ratchet set just below the measured level: 98% lines, 99% functions, 95%
+    branches and 98% statements (measured 99.1%, 99.6%, 96.4% and 98.4% in December 2026, #321).
+    Raise it as coverage improves, never lower it. New code, components included, must come with
+    tests or CI fails.
 
 ### Coding Standards
 - Full `StateCreator` typing for all Zustand slices
