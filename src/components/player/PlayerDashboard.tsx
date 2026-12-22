@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { useStrandedTurn } from '../../hooks/useStrandedTurn';
 import { getPieceByType } from '../../data/pieces';
 import { PropertyManagementModal } from '../modals/PropertyManagementModal';
 import { ImprovementModal } from '../modals/ImprovementModal';
@@ -32,6 +33,7 @@ export default function PlayerDashboard() {
   const endTurn = useGameStore((state) => state.endTurn);
   const finishMoving = useGameStore((state) => state.finishMoving);
   const tankRequisition = useGameStore((state) => state.tankRequisition);
+  const isTurnStranded = useStrandedTurn();
 
   // Modal state
   const [showPropertyModal, setShowPropertyModal] = useState(false);
@@ -319,7 +321,7 @@ export default function PlayerDashboard() {
                         FINISH MOVING
                       </button>
                     )}
-                    {turnPhase === 'post-turn' && (
+                    {(turnPhase === 'post-turn' || isTurnStranded) && (
                       <button className="action-button primary" onClick={handleEndTurn}>
                         END TURN
                       </button>
