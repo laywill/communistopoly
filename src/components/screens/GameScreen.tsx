@@ -16,10 +16,17 @@ export default function GameScreen() {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const resetGame = useGameStore((state) => state.resetGame);
+  const endGame = useGameStore((state) => state.endGame);
 
   const handleExitConfirm = () => {
     resetGame();
     setShowExitConfirm(false);
+  };
+
+  // The table agrees to stop: end by consensus and show the final standings
+  const handleEndGame = () => {
+    setShowExitConfirm(false);
+    endGame('unanimous', null);
   };
 
   // Dev quick-reset keyboard shortcut
@@ -84,6 +91,7 @@ export default function GameScreen() {
         isOpen={showExitConfirm}
         onClose={() => { setShowExitConfirm(false); }}
         onConfirm={handleExitConfirm}
+        onEndGame={handleEndGame}
       />
 
       {showRules && (
