@@ -85,6 +85,47 @@ describe('ImprovementModal', () => {
     expect(screen.queryByText('You do not have any properties to improve.')).not.toBeInTheDocument();
   });
 
+  it('blocks improvement across a group containing a mortgaged property', () => {
+    give(VORKUTA, KOLYMA);
+    useGameStore.setState((state) => ({
+      properties: state.properties.map((p) => (p.spaceId === KOLYMA ? { ...p, mortgaged: true } : p)),
+    }));
+    render(<ImprovementModal playerId={ANN} onClose={vi.fn()} />);
+
+    // The mortgaged property still completes the set, but neither property can be improved
+    expect(screen.getByText('COMPLETE SET')).toBeInTheDocument();
+    for (const name of ['Camp Vorkuta', 'Camp Kolyma']) {
+      expect(rowButton(name)).toBeDisabled();
+      expect(rowButton(name)).toHaveTextContent('Group has a mortgaged property');
+    }
+
+    fireEvent.click(rowButton('Camp Vorkuta'));
+    expect(levelOf(VORKUTA)).toBe(0);
+    expect(useGameStore.getState().players.find((p) => p.id === ANN)?.rubles).toBe(500);
+  });
+
+  it('allows improvement again once the group is unmortgaged', () => {
+    give(VORKUTA, KOLYMA);
+    useGameStore.setState((state) => ({
+      properties: state.properties.map((p) => (p.spaceId === KOLYMA ? { ...p, mortgaged: true } : p)),
+    }));
+    useGameStore.getState().unmortgageProperty(KOLYMA, ANN);
+    render(<ImprovementModal playerId={ANN} onClose={vi.fn()} />);
+
+    expect(rowButton('Camp Vorkuta')).toBeEnabled();
+    expect(rowButton('Camp Kolyma')).toBeEnabled();
+  });
+
+  it('pays the improvement cost into the State treasury', () => {
+    give(VORKUTA, KOLYMA);
+    const treasuryBefore = useGameStore.getState().stateTreasury;
+    render(<ImprovementModal playerId={ANN} onClose={vi.fn()} />);
+
+    fireEvent.click(rowButton('Camp Vorkuta'));
+
+    expect(useGameStore.getState().stateTreasury).toBe(treasuryBefore + 100);
+  });
+
   it('improves a property in a complete group, charging the player and logging it', () => {
     give(VORKUTA, KOLYMA);
     render(<ImprovementModal playerId={ANN} onClose={vi.fn()} />);

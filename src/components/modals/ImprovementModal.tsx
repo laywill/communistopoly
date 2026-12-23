@@ -19,6 +19,7 @@ export function ImprovementModal({ playerId, onClose }: ImprovementModalProps) {
   const updatePlayer = useGameStore((state) => state.updatePlayer);
   const updateCollectivizationLevel = useGameStore((state) => state.updateCollectivizationLevel);
   const addLogEntry = useGameStore((state) => state.addLogEntry);
+  const adjustTreasury = useGameStore((state) => state.adjustTreasury);
 
   const [, setSelectedProperty] = useState<number | null>(null);
 
@@ -70,6 +71,15 @@ export function ImprovementModal({ playerId, onClose }: ImprovementModalProps) {
       return { canImprove: false, reason: 'Must own all properties in group' };
     }
 
+    // A group containing a mortgaged property cannot be improved (see the
+    // Mortgaged Property Rules in docs/communistopoly-rules.md)
+    const groupHasMortgage = groupedProperties[space.group].some(
+      (id) => properties.find((p) => p.spaceId === id)?.mortgaged === true
+    );
+    if (groupHasMortgage) {
+      return { canImprove: false, reason: 'Group has a mortgaged property' };
+    }
+
     // Check if can afford
     const cost = getNextCollectivizationCost(property.collectivizationLevel);
     if (player.rubles < cost) {
@@ -114,8 +124,9 @@ export function ImprovementModal({ playerId, onClose }: ImprovementModalProps) {
     const newLevel = property.collectivizationLevel + 1;
     const levelInfo = COLLECTIVIZATION_LEVELS[newLevel];
 
-    // Deduct cost
+    // Pay the cost to the State, as property purchases do
     updatePlayer(playerId, { rubles: player.rubles - cost });
+    adjustTreasury(cost);
 
     // Increase collectivization level
     updateCollectivizationLevel(spaceId, newLevel);
