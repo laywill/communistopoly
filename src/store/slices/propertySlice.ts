@@ -111,15 +111,20 @@ export const createPropertySlice: StateCreator<
     const state = get()
     const property = state.properties.find((p) => p.spaceId === spaceId)
     if (property?.custodianId == null) return
+    // The rules: improvements must be liquidated first, and a property can
+    // only be mortgaged once. Callers check this too; the store enforces it (#349).
+    if (property.mortgaged || property.collectivizationLevel > 0) return
 
     const space = getSpaceById(spaceId)
     const mortgageValue = Math.floor((space?.baseCost ?? 0) * MORTGAGE_VALUE_RATIO)
 
-    // Give player half the base cost
+    // The State pays the player half the base cost (#335). Like other State
+    // payouts, the player is paid in full; adjustTreasury floors the treasury at zero.
     const player = state.players.find((p) => p.id === property.custodianId)
     if (player != null) {
       const newRubles: number = (player.rubles) + mortgageValue
       get().updatePlayer(player.id, { rubles: newRubles })
+      get().adjustTreasury(-mortgageValue)
     }
 
     // Mark as mortgaged
@@ -141,14 +146,18 @@ export const createPropertySlice: StateCreator<
     const property = state.properties.find((p) => p.spaceId === spaceId)
     const player = state.players.find((p) => p.id === playerId)
     if (property == null || player == null) return
+    // Nothing to pay off: don't charge for a property that isn't mortgaged.
+    // Only its custodian may pay it off.
+    if (!property.mortgaged || property.custodianId !== playerId) return
 
     const space = getSpaceById(spaceId)
     const unmortgageCost = Math.floor((space?.baseCost ?? 0) * UNMORTGAGE_COST_RATIO)
 
     if (player.rubles < unmortgageCost) return
 
-    // Deduct cost
+    // The player repays the State, with interest (#335)
     get().updatePlayer(playerId, { rubles: player.rubles - unmortgageCost })
+    get().adjustTreasury(unmortgageCost)
 
     // Unmark mortgaged
     set((state) => ({
