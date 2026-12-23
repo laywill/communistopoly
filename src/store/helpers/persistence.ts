@@ -55,9 +55,23 @@ function reviveDateOrNow (value: unknown): Date {
   return reviveDate(value) ?? new Date()
 }
 
-/** Revives the `timestamp` of each entry in a saved list. */
+/**
+ * A saved entry is usable only if it is an object. Anything else comes from a
+ * damaged or hand-edited save; reading a field of it would throw inside
+ * `merge`, and `persist` would then drop the whole save.
+ */
+function isRecord (value: unknown): value is object {
+  return typeof value === 'object' && value !== null
+}
+
+/** Revives the `timestamp` of each entry in a saved list, dropping entries that aren't objects. */
 function reviveTimestamps<T extends { timestamp: Date }> (items: T[]): T[] {
-  return items.map((item) => ({ ...item, timestamp: reviveDateOrNow(item.timestamp) }))
+  return items.filter(isRecord).map((item) => ({ ...item, timestamp: reviveDateOrNow(item.timestamp) }))
+}
+
+/** Revives a saved decree record; one that isn't an object becomes null (none active). */
+function reviveRecord<T extends object> (record: T, revive: (record: T) => T): T | null {
+  return isRecord(record) ? revive(record) : null
 }
 
 /**
@@ -73,15 +87,19 @@ function reviveSavedDates (saved: Omit<SavedState, 'gameStatistics'>): Partial<G
     ...(Array.isArray(pendingBribes) ? { pendingBribes: reviveTimestamps(pendingBribes) } : {}),
     ...(Array.isArray(confessions) ? { confessions: reviveTimestamps(confessions) } : {}),
     ...(Array.isArray(denouncementsThisRound) ? { denouncementsThisRound: reviveTimestamps(denouncementsThisRound) } : {}),
-    ...(activeTribunal ? { activeTribunal: { ...activeTribunal, phaseStartTime: reviveDateOrNow(activeTribunal.phaseStartTime) } } : {}),
-    ...(activeGreatPurge ? { activeGreatPurge: { ...activeGreatPurge, timestamp: reviveDateOrNow(activeGreatPurge.timestamp) } } : {}),
-    ...(activeFiveYearPlan
+    ...(activeTribunal != null
+      ? { activeTribunal: reviveRecord(activeTribunal, (t) => ({ ...t, phaseStartTime: reviveDateOrNow(t.phaseStartTime) })) }
+      : {}),
+    ...(activeGreatPurge != null
+      ? { activeGreatPurge: reviveRecord(activeGreatPurge, (p) => ({ ...p, timestamp: reviveDateOrNow(p.timestamp) })) }
+      : {}),
+    ...(activeFiveYearPlan != null
       ? {
-          activeFiveYearPlan: {
-            ...activeFiveYearPlan,
-            deadline: reviveDateOrNow(activeFiveYearPlan.deadline),
-            startTime: reviveDateOrNow(activeFiveYearPlan.startTime)
-          }
+          activeFiveYearPlan: reviveRecord(activeFiveYearPlan, (plan) => ({
+            ...plan,
+            deadline: reviveDateOrNow(plan.deadline),
+            startTime: reviveDateOrNow(plan.startTime)
+          }))
         }
       : {})
   }

@@ -138,3 +138,26 @@ describe('mergePersistedState - other saved timestamps (#359)', () => {
     expect(merged.gameLog).toBe(current.gameLog)
   })
 })
+
+describe('mergePersistedState - a malformed save (#359 review)', () => {
+  beforeEach(() => {
+    useGameStore.getState().resetGame()
+  })
+
+  it('does not throw on list entries or decree records that are not objects, and keeps the readable ones', () => {
+    const ISO = '2026-01-01T12:00:00.000Z'
+    const merge = () => mergePersistedState({
+      gameLog: [null, 'junk', { id: 'log-1', timestamp: ISO, type: 'system', message: 'Saved' }],
+      activeTribunal: 'junk',
+      activeGreatPurge: 42,
+      activeFiveYearPlan: true
+    }, useGameStore.getState())
+
+    expect(merge).not.toThrow()
+    const merged = merge()
+    expect(merged.gameLog).toEqual([{ id: 'log-1', timestamp: new Date(ISO), type: 'system', message: 'Saved' }])
+    expect(merged.activeTribunal).toBeNull()
+    expect(merged.activeGreatPurge).toBeNull()
+    expect(merged.activeFiveYearPlan).toBeNull()
+  })
+})
