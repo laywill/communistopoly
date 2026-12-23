@@ -200,7 +200,7 @@ Be nice to Stalin!
 
 ### Automatic Save/Load
 
-Your game is automatically saved to browser storage. If you close the browser, your game will resume when you return.
+Your game is automatically saved to browser storage. If you close the browser, the welcome screen offers your saved game when you return: press **CONTINUE GAME** to pick up where you left off, or **NEW GAME** to discard it and start again. A finished game reopens on its final standings.
 
 ### Statistics Tracking
 

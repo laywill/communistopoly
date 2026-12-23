@@ -10,7 +10,9 @@ interface WelcomeScreenProps {
 
 export default function WelcomeScreen({ onShowRules }: WelcomeScreenProps) {
   const { setGamePhase } = useGameStore();
-  const savedGame = useGameStore((state) => state.players.length > 0 && state.gamePhase !== 'welcome');
+  // A saved game is one with players that has not finished. WelcomeScreen is
+  // only shown in the 'welcome' phase, so the phase cannot be part of this test.
+  const savedGame = useGameStore((state) => state.players.length > 0 && state.gameEndCondition === null);
 
   const handleNewGame = () => {
     useGameStore.getState().startNewGame();

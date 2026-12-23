@@ -47,4 +47,27 @@ describe('WelcomeScreen', () => {
 
     expect(onShowRules).toHaveBeenCalledTimes(1);
   });
+
+  it('lets a saved game in progress be continued (#324)', () => {
+    startGameInProgress();
+    render(<WelcomeScreen onShowRules={vi.fn()} />);
+
+    const continueButton = screen.getByRole('button', { name: 'CONTINUE GAME' });
+    expect(continueButton).toBeEnabled();
+
+    fireEvent.click(continueButton);
+
+    const state = useGameStore.getState();
+    expect(state.gamePhase).toBe('playing');
+    expect(state.players).toHaveLength(3);
+  });
+
+  it('has nothing to continue once the saved game has finished', () => {
+    startGameInProgress();
+    useGameStore.getState().endGame('unanimous', null);
+    useGameStore.setState({ gamePhase: 'welcome' });
+    render(<WelcomeScreen onShowRules={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'CONTINUE GAME' })).toBeDisabled();
+  });
 });
