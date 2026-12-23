@@ -21,17 +21,10 @@ on: # yamllint disable-line rule:truthy
       - main
       - master
   # Lets the Dependabot Lockfile Repair workflow re-run CI after it pushes,
-  # and lets anyone play more, or longer, games by hand
+  # and lets anyone play two more games by hand. It takes no inputs, because
+  # checkov (CKV_GHA_7, run by MegaLinter) forbids them; play more games
+  # locally with npm run playtest -- --games <n>.
   workflow_dispatch:
-    inputs:
-      games:
-        description: 'Number of games (about 5 minutes each)'
-        type: number
-        default: 2
-      steps:
-        description: 'Maximum actions per game (about 25 make one round)'
-        type: number
-        default: 300
 
 concurrency:
   # Runs started by hand never cancel one another or a pull request's run
@@ -51,7 +44,7 @@ jobs:
     # A hung browser should not hold a runner for the default six hours. The
     # Play Games step has its own, shorter timeout so that it fails rather than
     # the job being cancelled, which would skip the artefact upload.
-    timeout-minutes: 125
+    timeout-minutes: 35
 
     steps:
       - name: Checkout Code
@@ -69,12 +62,10 @@ jobs:
       # Google Chrome is preinstalled on ubuntu-latest, so playwright-core
       # needs no browser download. Two games take about 10 minutes.
       - name: Play Games
-        timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 110 || 25 }}
+        timeout-minutes: 25
         env:
           PLAYTEST_BROWSER: chrome
-          GAMES: ${{ inputs.games || 2 }}
-          STEPS: ${{ inputs.steps || 300 }}
-        run: npm run playtest -- --games "${GAMES}" --steps "${STEPS}"
+        run: npm run playtest -- --games 2 --steps 300
 
       - name: Upload Play-test Results
         if: failure()

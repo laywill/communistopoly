@@ -113,9 +113,9 @@ When it fails:
    request didn't touch, link the new issue in the pull request. Whether it can still merge is the
    reviewer's call.
 
-To play more or longer games than a pull request does, run the workflow by hand from the Actions tab
-and set **games** and **steps**. Allow about five minutes per game of 300 steps. A run by hand times
-out after 110 minutes, which is about 20 games.
+To play two more games in CI, run the workflow by hand from the Actions tab. It takes no options: the
+MegaLinter security check (checkov) forbids workflow inputs. To play more or longer games, run the
+harness locally, for example `npm run playtest -- --games 10 --steps 800`.
 
 ## Investigating a failure
 
