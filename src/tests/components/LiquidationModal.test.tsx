@@ -1,7 +1,7 @@
 // Copyright © 2025 William Lay
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LiquidationModal } from '../../components/modals/LiquidationModal';
 import { useGameStore } from '../../store/gameStore';
@@ -31,6 +31,14 @@ function propertyAt(spaceId: number): Property {
 
 function logged(fragment: string): boolean {
   return useGameStore.getState().gameLog.some((e) => e.message.includes(fragment));
+}
+
+function timesLogged(fragment: string): number {
+  return useGameStore.getState().gameLog.filter((e) => e.message.includes(fragment)).length;
+}
+
+function debtEntries(): number {
+  return useGameStore.getState().gameLog.filter((e) => e.type === 'payment' && /debt|owes/i.test(e.message)).length;
 }
 
 function give(spaceId: number, options: { level?: number; mortgaged?: boolean } = {}) {
@@ -140,6 +148,7 @@ describe('LiquidationModal', () => {
       expect(screen.getByText(/Insufficient Rubles - Liquidate Assets/)).toBeInTheDocument();
       expect(screen.getByText('You have no properties to liquidate.')).toBeInTheDocument();
       expect(screen.getByText(/Even liquidating all assets won't cover this debt/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Cannot Pay - Create Debt' }));
 
@@ -147,7 +156,9 @@ describe('LiquidationModal', () => {
       expect(debt?.amount).toBe(100);
       expect(debt?.creditorId).toBe(creditorId);
       expect(debt?.reason).toBe('Rent on Camp Vorkuta');
-      expect(logged('Ann has insufficient assets to pay ₽100')).toBe(true);
+      // createDebt writes the only log entry for the new debt
+      expect(timesLogged('Ann owes ₽100 to Ben - Rent on Camp Vorkuta')).toBe(1);
+      expect(debtEntries()).toBe(1);
       expect(useGameStore.getState().pendingAction).toBeNull();
       expect(useGameStore.getState().turnPhase).toBe('post-turn');
     });
@@ -196,7 +207,8 @@ describe('LiquidationModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Cannot Pay - Create Debt' }));
 
       expect(playerById(debtorId).debt?.creditorId).toBe('state');
-      expect(logged('Ann chose not to liquidate assets. Debt of ₽100 created.')).toBe(true);
+      expect(timesLogged('Ann owes ₽100 to the State - Rent on Camp Vorkuta')).toBe(1);
+      expect(debtEntries()).toBe(1);
       expect(useGameStore.getState().turnPhase).toBe('post-turn');
     });
 
@@ -236,8 +248,28 @@ describe('LiquidationModal', () => {
 
       expect(propertyAt(VORKUTA).mortgaged).toBe(true);
       expect(playerById(debtorId).rubles).toBe(40);
-      expect(logged('Ann mortgaged Camp Vorkuta for ₽30')).toBe(true);
+      expect(timesLogged('Ann mortgaged Camp Vorkuta for ₽30')).toBe(1);
       expect(useGameStore.getState().turnPhase).toBe('resolving');
+      // Still short, and there is no manual pay button while short
+      expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
+    });
+
+    it('credits a mortgage through the store only, without a second balance write', () => {
+      give(VORKUTA);
+      const original = useGameStore.getState().updatePlayer;
+      const updatePlayer = vi.fn(original);
+      useGameStore.setState({ updatePlayer });
+      try {
+        renderModal(200);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mortgage (₽30)' }));
+
+        // mortgageProperty writes the balance once; the modal adds no second write
+        const rubleWrites = updatePlayer.mock.calls.filter(([, updates]) => 'rubles' in updates);
+        expect(rubleWrites).toEqual([[debtorId, { rubles: 40 }]]);
+      } finally {
+        useGameStore.setState({ updatePlayer: original });
+      }
     });
 
     it('pays a player creditor automatically once a mortgage raises enough', () => {
@@ -249,6 +281,7 @@ describe('LiquidationModal', () => {
       expect(propertyAt(VORKUTA).mortgaged).toBe(true);
       expect(playerById(debtorId).rubles).toBe(5);
       expect(playerById(creditorId).rubles).toBe(235);
+      expect(timesLogged('Ann mortgaged Camp Vorkuta for ₽30')).toBe(1);
       expect(logged('Ann paid ₽35 to Ben by liquidating assets')).toBe(true);
       expect(useGameStore.getState().turnPhase).toBe('post-turn');
     });
