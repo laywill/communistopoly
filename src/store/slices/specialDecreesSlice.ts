@@ -103,6 +103,8 @@ export const createSpecialDecreesSlice: StateCreator<
    * Counts all votes, finds the player(s) with the maximum votes, and sends them to the Gulag
    * via the `sendToGulag` action with the 'stalinDecree' reason. In case of a tie, all tied
    * players are sent to the Gulag. If no votes are cast, the purge ends with a warning message.
+   * The completion log names only the targets who actually entered the Gulag: a target who no
+   * longer exists, is already there, or is protected (e.g. Tank immunity) is not reported as sent.
    */
   resolveGreatPurge: () => {
     const state = get()
@@ -130,19 +132,34 @@ export const createSpecialDecreesSlice: StateCreator<
       .filter(([, count]) => count === maxVotes)
       .map(([playerId]) => playerId)
 
-    // Send all targets to Gulag
+    // Send all targets to Gulag. Read fresh state for each, as sending one target can
+    // jail another (e.g. a voucher consequence), who must not be sent twice.
     targets.forEach(playerId => {
-      const player = state.players.find(p => p.id === playerId)
+      const player = get().players.find(p => p.id === playerId)
       if (player != null && !player.inGulag) {
         get().sendToGulag(playerId, 'stalinDecree')
       }
     })
 
-    const targetNames = targets.map(id => state.players.find(p => p.id === id)?.name).filter(Boolean).join(' and ') || 'Unknown'
-    get().addLogEntry({
-      type: 'system',
-      message: `The Great Purge is complete. ${targetNames} received the most votes (${String(maxVotes)}) and have been sent to the Gulag!`
-    })
+    // Report only targets who are now in the Gulag but were not before the purge
+    // (a target may no longer exist, already be in the Gulag, or be protected)
+    const namedTargets = state.players.filter(p => targets.includes(p.id))
+    const sentNames = namedTargets
+      .filter(p => !p.inGulag && get().players.find(fresh => fresh.id === p.id)?.inGulag === true)
+      .map(p => p.name)
+
+    const targetNames = namedTargets.map(p => p.name).join(' and ') || 'Unknown'
+    const votesText = `received the most votes (${String(maxVotes)})`
+    const sentVerb = sentNames.length === 1 ? 'has' : 'have'
+    let message: string
+    if (sentNames.length > 0 && sentNames.length === namedTargets.length) {
+      message = `The Great Purge is complete. ${targetNames} ${votesText} and ${sentVerb} been sent to the Gulag!`
+    } else if (sentNames.length > 0) {
+      message = `The Great Purge is complete. ${targetNames} ${votesText}. ${sentNames.join(' and ')} ${sentVerb} been sent to the Gulag!`
+    } else {
+      message = `The Great Purge is complete. ${targetNames} ${votesText}, but nobody was sent to the Gulag.`
+    }
+    get().addLogEntry({ type: 'system', message })
 
     set({ activeGreatPurge: null })
   },
