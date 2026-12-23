@@ -350,6 +350,86 @@ describe('gameStore - Trading System', () => {
       expect(updatedPlayer2?.owesFavourTo).toHaveLength(1)
     })
 
+    describe('favour release counts matching favours, not array positions (#325)', () => {
+      const setUpThreePlayers = (): { player1Id: string, player2Id: string, player3Id: string } => {
+        useGameStore.getState().initializePlayers([
+          { name: 'Player 1', piece: 'sickle', isStalin: false },
+          { name: 'Player 2', piece: 'hammer', isStalin: false },
+          { name: 'Player 3', piece: 'tank', isStalin: false }
+        ])
+        const [player1, player2, player3] = useGameStore.getState().players
+        return { player1Id: player1.id, player2Id: player2.id, player3Id: player3.id }
+      }
+
+      const acceptOnlyTrade = (): void => {
+        const { activeTradeOffers, acceptTrade } = useGameStore.getState()
+        acceptTrade(activeTradeOffers[0].id)
+      }
+
+      const owedBy = (playerId: string): string[] | undefined =>
+        useGameStore.getState().players.find(p => p.id === playerId)?.owesFavourTo
+
+      it('releases offered favours when favours owed to others come first', () => {
+        const { player1Id, player2Id, player3Id } = setUpThreePlayers()
+        useGameStore.getState().updatePlayer(player1Id, {
+          owesFavourTo: [player3Id, player3Id, player2Id, player2Id]
+        })
+
+        useGameStore.getState().proposeTrade(player1Id, player2Id, {
+          offering: { rubles: 0, properties: [], gulagCards: 0, favours: 2 },
+          requesting: { rubles: 0, properties: [], gulagCards: 0, favours: 0 }
+        })
+        acceptOnlyTrade()
+
+        expect(owedBy(player1Id)).toEqual([player3Id, player3Id])
+      })
+
+      it('releases requested favours when favours owed to others come first', () => {
+        const { player1Id, player2Id, player3Id } = setUpThreePlayers()
+        useGameStore.getState().updatePlayer(player2Id, {
+          owesFavourTo: [player3Id, player1Id, player3Id, player1Id]
+        })
+
+        useGameStore.getState().proposeTrade(player1Id, player2Id, {
+          offering: { rubles: 0, properties: [], gulagCards: 0, favours: 0 },
+          requesting: { rubles: 0, properties: [], gulagCards: 0, favours: 2 }
+        })
+        acceptOnlyTrade()
+
+        expect(owedBy(player2Id)).toEqual([player3Id, player3Id])
+      })
+
+      it('releases only as many favours as the trade agreed, keeping the rest and their order', () => {
+        const { player1Id, player2Id, player3Id } = setUpThreePlayers()
+        useGameStore.getState().updatePlayer(player1Id, {
+          owesFavourTo: [player2Id, player3Id, player2Id, player2Id]
+        })
+
+        useGameStore.getState().proposeTrade(player1Id, player2Id, {
+          offering: { rubles: 0, properties: [], gulagCards: 0, favours: 2 },
+          requesting: { rubles: 0, properties: [], gulagCards: 0, favours: 0 }
+        })
+        acceptOnlyTrade()
+
+        expect(owedBy(player1Id)).toEqual([player3Id, player2Id])
+      })
+
+      it('releases only the favours actually owed when the trade offers more', () => {
+        const { player1Id, player2Id, player3Id } = setUpThreePlayers()
+        useGameStore.getState().updatePlayer(player1Id, {
+          owesFavourTo: [player3Id, player2Id]
+        })
+
+        useGameStore.getState().proposeTrade(player1Id, player2Id, {
+          offering: { rubles: 0, properties: [], gulagCards: 0, favours: 3 },
+          requesting: { rubles: 0, properties: [], gulagCards: 0, favours: 0 }
+        })
+        acceptOnlyTrade()
+
+        expect(owedBy(player1Id)).toEqual([player3Id])
+      })
+    })
+
     it('should handle complex trade with multiple items', () => {
       const { initializePlayers, initializeProperties, proposeTrade, acceptTrade, updatePlayer, setPropertyCustodian } = useGameStore.getState()
 

@@ -26,6 +26,19 @@ export const initialTradeState: TradeSliceState = {
   activeTradeOffers: []
 }
 
+// Removes the first `count` favours owed to `creditorId`, leaving favours owed
+// to other players untouched. Counts matching entries, not array positions.
+const releaseFavours = (owesFavourTo: string[], creditorId: string, count: number): string[] => {
+  let remaining = count
+  return owesFavourTo.filter((id) => {
+    if (remaining > 0 && id === creditorId) {
+      remaining--
+      return false
+    }
+    return true
+  })
+}
+
 // Slice creator with full typing
 export const createTradeSlice: StateCreator<
   GameStore,
@@ -162,9 +175,7 @@ export const createTradeSlice: StateCreator<
 
     if (trade.offering.favours > 0) {
       const currentFromPlayer = readPlayer(fromPlayer.id) ?? fromPlayer
-      const updatedFavours = currentFromPlayer.owesFavourTo.filter((id, index) =>
-        !(id === toPlayer.id && index < trade.offering.favours)
-      )
+      const updatedFavours = releaseFavours(currentFromPlayer.owesFavourTo, toPlayer.id, trade.offering.favours)
       applyPlayerUpdate(fromPlayer.id, { owesFavourTo: updatedFavours })
     }
 
@@ -180,9 +191,7 @@ export const createTradeSlice: StateCreator<
 
     if (trade.requesting.favours > 0) {
       const currentToPlayer = readPlayer(toPlayer.id) ?? toPlayer
-      const updatedFavours = currentToPlayer.owesFavourTo.filter((id, index) =>
-        !(id === fromPlayer.id && index < trade.requesting.favours)
-      )
+      const updatedFavours = releaseFavours(currentToPlayer.owesFavourTo, fromPlayer.id, trade.requesting.favours)
       applyPlayerUpdate(toPlayer.id, { owesFavourTo: updatedFavours })
     }
 
