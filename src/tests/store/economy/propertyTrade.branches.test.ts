@@ -161,10 +161,10 @@ describe('propertySlice / tradeSlice / debt - branch coverage', () => {
       patchProperty(6, { custodianId: null })
       patchProperty(8, { custodianId: 'player-1' })
       patchPlayer('player-0', { hasFreeFromGulagCard: true, owesFavourTo: ['player-1'] })
-      patchPlayer('player-1', { properties: ['8'], hasFreeFromGulagCard: true, owesFavourTo: ['player-0'] })
+      patchPlayer('player-1', { properties: ['8'], owesFavourTo: ['player-0'] })
       seedTrade(
         items({ properties: ['6'], gulagCards: 1, favours: 1 }),
-        items({ properties: ['8'], rubles: 50, gulagCards: 1, favours: 1 })
+        items({ properties: ['8'], rubles: 50, favours: 1 })
       )
       const before = useGameStore.getState().players
 
@@ -332,7 +332,7 @@ describe('propertySlice / tradeSlice / debt - branch coverage', () => {
       it('reports an offer that no longer exists', () => {
         expect(useGameStore.getState().acceptTrade('trade-gone')).toEqual({
           accepted: false,
-          reason: 'This trade offer no longer exists.'
+          reason: 'This trade offer no longer exists'
         })
       })
 
@@ -351,8 +351,51 @@ describe('propertySlice / tradeSlice / debt - branch coverage', () => {
 
         expect(useGameStore.getState().acceptTrade('trade-1')).toEqual({
           accepted: false,
-          reason: 'A player in this trade is no longer in the game.'
+          reason: 'A player in this trade is no longer in the game'
         })
+        expect(useGameStore.getState().activeTradeOffers).toEqual([])
+      })
+
+      it('cancels rather than give a Gulag card to a player who already holds one', () => {
+        patchPlayer('player-0', { hasFreeFromGulagCard: true })
+        patchPlayer('player-1', { hasFreeFromGulagCard: true })
+        seedTrade(items({ gulagCards: 1 }), items({ rubles: 50 }))
+        const before = useGameStore.getState().players
+
+        expectCancelledFor(before, 'Olga already holds a Gulag card')
+      })
+
+      it('cancels a Gulag card swap, which would leave one player without a card', () => {
+        patchPlayer('player-0', { hasFreeFromGulagCard: true })
+        patchPlayer('player-1', { hasFreeFromGulagCard: true })
+        seedTrade(items({ gulagCards: 1 }), items({ gulagCards: 1 }))
+        const before = useGameStore.getState().players
+
+        expectCancelledFor(before, 'Olga already holds a Gulag card. Ivan already holds a Gulag card')
+      })
+
+      it('cancels when the proposer has been eliminated', () => {
+        patchPlayer('player-0', { isEliminated: true })
+        seedTrade(items({ rubles: 50 }), items())
+        const before = useGameStore.getState().players
+
+        expectCancelledFor(before, 'Ivan is no longer in the game')
+      })
+
+      it('cancels when the partner has been eliminated', () => {
+        patchPlayer('player-1', { isEliminated: true })
+        seedTrade(items({ rubles: 50 }), items())
+        const before = useGameStore.getState().players
+
+        expectCancelledFor(before, 'Olga is no longer in the game')
+      })
+
+      it('cancels when the partner has been sent to the Gulag', () => {
+        patchPlayer('player-1', { inGulag: true })
+        seedTrade(items({ rubles: 50 }), items())
+        const before = useGameStore.getState().players
+
+        expectCancelledFor(before, 'Olga has been sent to the Gulag')
       })
     })
   })

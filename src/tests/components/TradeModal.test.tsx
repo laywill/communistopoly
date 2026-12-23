@@ -282,11 +282,37 @@ describe('TradeModal - propose mode', () => {
     expect(requestCard.value).toBe('0');
     fireEvent.change(requestCard, { target: { value: '1' } });
 
+    // Both already hold one, and a player can hold only one card
+    fireEvent.click(screen.getByText('PROPOSE TRADE'));
+    expect(alertSpy).toHaveBeenCalledWith('Ben already holds a Gulag card!');
+
+    fireEvent.change(offerCard, { target: { value: '0' } });
+    fireEvent.click(screen.getByText('PROPOSE TRADE'));
+    expect(alertSpy).toHaveBeenCalledWith('You already hold a Gulag card!');
+    expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
+  });
+
+  it('offers a Gulag card to a partner without one, and requests one from a partner who has it', () => {
+    useGameStore.getState().updatePlayer(ANN, { hasFreeFromGulagCard: true });
+    render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+    selectPartner(BEN);
+    fireEvent.change(inputAfter(within(section('You Offer:')).getByText('Gulag Cards:')), { target: { value: '1' } });
     fireEvent.click(screen.getByText('PROPOSE TRADE'));
 
-    const [offer] = useGameStore.getState().activeTradeOffers;
-    expect(offer.offering.gulagCards).toBe(1);
-    expect(offer.requesting.gulagCards).toBe(1);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(useGameStore.getState().activeTradeOffers[0].offering.gulagCards).toBe(1);
+  });
+
+  it('rejects a partner who has been sent to the Gulag while the modal is open', () => {
+    render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+    selectPartner(BEN);
+    fireEvent.change(inputAfter(screen.getByText(/You have:/)), { target: { value: '10' } });
+
+    act(() => { useGameStore.getState().updatePlayer(BEN, { inGulag: true }); });
+    fireEvent.click(screen.getByText('PROPOSE TRADE'));
+
+    expect(alertSpy).toHaveBeenCalledWith('Ben can no longer trade!');
+    expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
   });
 
   it('rejects offering a Gulag card the proposer no longer holds', () => {
@@ -492,7 +518,7 @@ describe('TradeModal - respond mode', () => {
 
       fireEvent.click(screen.getByText('ACCEPT TRADE'));
 
-      expect(alertSpy).toHaveBeenCalledWith('The trade was cancelled. Ann no longer has ₽600');
+      expect(alertSpy).toHaveBeenCalledWith('The trade was cancelled. Ann no longer has ₽600.');
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
       expect(getPlayer(ANN).rubles).toBe(500);

@@ -109,6 +109,12 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
       return;
     }
 
+    // The partner may have been jailed or eliminated while the modal was open
+    if (!eligiblePartners.some((p) => p.id === partner.id)) {
+      alert(`${partner.name} can no longer trade!`);
+      return;
+    }
+
     // Validate offering
     if (offeringRubles > proposer.rubles) {
       alert('You cannot offer more rubles than you have!');
@@ -138,6 +144,17 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
 
     if (requestingFavours > partnerFavoursOwed) {
       alert(`${partner.name} only owes you ${String(partnerFavoursOwed)} favour(s)!`);
+      return;
+    }
+
+    // A player can hold only one Gulag card, so a second would be lost
+    if (offeringGulagCards > 0 && partner.hasFreeFromGulagCard) {
+      alert(`${partner.name} already holds a Gulag card!`);
+      return;
+    }
+
+    if (requestingGulagCards > 0 && proposer.hasFreeFromGulagCard) {
+      alert('You already hold a Gulag card!');
       return;
     }
 
@@ -175,7 +192,7 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
     const result = acceptTrade(tradeOffer.id);
     // Tell the table when an offer has gone stale, not only the game log (#351)
     if (!result.accepted) {
-      alert(`The trade was cancelled. ${result.reason}`);
+      alert(`The trade was cancelled. ${result.reason}.`);
     }
     onClose();
   };

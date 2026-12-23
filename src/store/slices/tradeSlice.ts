@@ -63,6 +63,11 @@ const findStaleReasons = (trade: TradeOffer, fromPlayer: Player, toPlayer: Playe
     items.properties.filter((id) => propertyAt(id)?.custodianId === giver.id && propertyAt(id)?.mortgaged === true))
 
   const reasons: string[] = []
+  // Who may trade: the same rule TradeModal uses to list partners
+  if (fromPlayer.isEliminated) reasons.push(`${fromPlayer.name} is no longer in the game`)
+  if (toPlayer.isEliminated) reasons.push(`${toPlayer.name} is no longer in the game`)
+  else if (toPlayer.inGulag) reasons.push(`${toPlayer.name} has been sent to the Gulag`)
+
   if (notHeld.length > 0) reasons.push(`No longer held by the party trading it: ${propertyNames(notHeld)}`)
   if (mortgaged.length > 0) reasons.push(`Mortgaged since the offer was made: ${propertyNames(mortgaged)}`)
 
@@ -72,6 +77,11 @@ const findStaleReasons = (trade: TradeOffer, fromPlayer: Player, toPlayer: Playe
     }
     if (items.gulagCards > 0 && !giver.hasFreeFromGulagCard) {
       reasons.push(`${giver.name} no longer holds a Gulag card`)
+    }
+    // A player holds at most one card (a flag), so a second would be lost.
+    // This also refuses swapping cards, which would leave one player without.
+    if (items.gulagCards > 0 && receiver.hasFreeFromGulagCard) {
+      reasons.push(`${receiver.name} already holds a Gulag card`)
     }
     const favoursOwed = giver.owesFavourTo.filter((id) => id === receiver.id).length
     if (items.favours > favoursOwed) {
@@ -127,12 +137,16 @@ export const createTradeSlice: StateCreator<
   acceptTrade: (tradeId) => {
     const state = get()
     const trade = state.activeTradeOffers.find((t) => t.id === tradeId)
-    if (trade == null) return { accepted: false, reason: 'This trade offer no longer exists.' }
+    if (trade == null) return { accepted: false, reason: 'This trade offer no longer exists' }
 
     const fromPlayer = state.players.find((p) => p.id === trade.fromPlayerId)
     const toPlayer = state.players.find((p) => p.id === trade.toPlayerId)
     if ((fromPlayer == null) || (toPlayer == null)) {
-      return { accepted: false, reason: 'A player in this trade is no longer in the game.' }
+      // Nobody to give it to: withdraw the offer
+      set((current) => ({
+        activeTradeOffers: current.activeTradeOffers.filter((t) => t.id !== tradeId)
+      }))
+      return { accepted: false, reason: 'A player in this trade is no longer in the game' }
     }
 
     // If the offer has gone stale since it was made, withdraw it rather than
