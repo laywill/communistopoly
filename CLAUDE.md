@@ -40,11 +40,12 @@ Checked-in documentation that is authoritative:
 - **Coverage thresholds**: enforced by `vitest.config.ts` and checked with
   `npm run test:coverage -- --run`. Coverage measures every file in `src/`, not only files a test
   imports, so untested components count as uncovered (#318).
-  - `src/store`, `src/hooks`, `src/utils` and `src/data`: 85% for lines, functions, branches and
-    statements.
-  - Whole codebase: a ratchet set at the measured level (about 56% lines and 45% branches in
-    December 2026, held down by untested components). Raise it when component tests land, never
-    lower it. New component code should come with tests.
+  - `src/components`, `src/store`, `src/hooks`, `src/utils` and `src/data`: 85% for lines,
+    functions, branches and statements.
+  - Whole codebase: a ratchet set just below the measured level: 98% lines, 99% functions, 95%
+    branches and 98% statements (measured 99.1%, 99.6%, 96.4% and 98.4% in December 2026, #321).
+    Raise it as coverage improves, never lower it. New code, components included, must come with
+    tests or CI fails.
 
 ### Coding Standards
 - Full `StateCreator` typing for all Zustand slices

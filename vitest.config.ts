@@ -4,7 +4,12 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-/** The game logic layers, held to the 85% bar. */
+/**
+ * Floor for each source directory, logic layers and components alike. A glob
+ * threshold applies to the files it matches taken together, not to each file,
+ * so it guards against one directory sliding while the global ratchet below
+ * is carried by the others.
+ */
 const CORE_THRESHOLDS = { lines: 85, functions: 85, branches: 85, statements: 85 }
 
 export default defineConfig({
@@ -22,12 +27,15 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['node_modules/', 'src/tests/**', 'src/main.tsx', 'src/vite-env.d.ts'],
       thresholds: {
-        // Whole codebase: a ratchet at the measured level. Raise it as component
-        // tests land; never lower it.
-        lines: 55,
-        functions: 50,
-        branches: 44,
-        statements: 56,
+        // Whole codebase: a ratchet just below the measured level (December 2026,
+        // #321: 99.1% lines, 99.6% functions, 96.4% branches, 98.4% statements).
+        // Raise it as coverage improves; never lower it. Functions and statements
+        // have the least headroom, so untested new code trips them first.
+        lines: 98,
+        functions: 99,
+        branches: 95,
+        statements: 98,
+        'src/components/**': CORE_THRESHOLDS,
         'src/store/**': CORE_THRESHOLDS,
         'src/hooks/**': CORE_THRESHOLDS,
         'src/utils/**': CORE_THRESHOLDS,
