@@ -12,6 +12,27 @@ import react from '@vitejs/plugin-react'
  */
 const CORE_THRESHOLDS = { lines: 85, functions: 85, branches: 85, statements: 85 }
 
+/**
+ * On Windows, Vitest started from a lower-case drive path (`c:\...`, which is
+ * how VS Code opens the workspace) loads itself twice, and every test file then
+ * fails with "Vitest failed to find the runner" (#201). `npm test` goes through
+ * scripts/vitest.mjs, which avoids this. Calling the binary directly from such a
+ * path still breaks, so stop with an explanation rather than 100+ failures.
+ *
+ * Only Vitest's own CLI (`...\vitest\vitest.mjs`) is checked. Tools that start
+ * Vitest through its Node API, such as the VS Code extension, have their own
+ * script in argv[1] and are left alone.
+ *
+ * The pool is left at Vitest's default (`forks`): once the drive letter was
+ * fixed, three consecutive full runs on Windows had no worker-startup errors.
+ */
+if (/^[a-z]:.*[\\/]vitest[\\/]vitest\.mjs$/.test(process.argv[1] ?? '')) {
+  throw new Error(
+    'Vitest was started from a lower-case drive path, so every test would fail (#201). ' +
+    'Run it through npm instead (npm test, npm run test:coverage) or from an upper-case C:\\ path.'
+  )
+}
+
 export default defineConfig({
   plugins: [react()],
   test: {

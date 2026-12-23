@@ -66,8 +66,10 @@ npm run playtest      # Play whole games in a real browser; fails on crashes/sof
 `npm run playtest` is documented in `docs/playtesting.md`. Run it after any change to turn flow,
 modals or the Gulag: unit tests do not catch soft-locks between turn phases.
 
-On Windows, run Vitest from an upper-case `C:\` path. VS Code opens the folder as `c:\`, which makes
-Vitest load twice and report every file as failed with no tests run.
+On Windows, run Vitest through the npm scripts above, not `npx vitest`. VS Code opens the folder as
+`c:\`, and a Vitest binary started from a lower-case drive path loads twice, so every file fails with
+no tests run. The npm scripts go through `scripts/vitest.mjs`, which fixes the drive letter (#201).
+Calling `npx vitest` from a `c:\` path stops with an error that explains this.
 
 Do not chain commands after a `cd` command as it forces the user to have to approve each command.
 Instead run the `cd` as a separate command.
