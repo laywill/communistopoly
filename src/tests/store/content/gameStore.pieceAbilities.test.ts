@@ -502,14 +502,14 @@ describe('Piece Abilities', () => {
           players: state.players.map(p => ({ ...p, properties: ['1'] }))
         }))
 
-        const initialLogLength = useGameStore.getState().gameLog.length
-
         sickleHarvest(sicklePlayerId, 1)
 
         const updatedState = useGameStore.getState()
         expect(updatedState.players[0].properties).toEqual(['1'])
         expect(updatedState.players[0].hasUsedSickleHarvest).toBe(false)
-        expect(updatedState.gameLog.length).toBe(initialLogLength)
+        expect(updatedState.gameLog.some(log =>
+          log.message.includes('Cannot harvest') && log.message.includes('already holds it')
+        )).toBe(true)
       })
     })
   })
