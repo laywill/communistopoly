@@ -216,7 +216,7 @@ describe('gameStore - Great Purge', () => {
       const purgeLog = logs.find(log => log.message.includes('Great Purge is complete'))
       expect(purgeLog).toBeDefined()
       expect(purgeLog?.message).toContain(target.name)
-      expect(purgeLog?.message).toContain('3')
+      expect(purgeLog?.message).toContain('received the most votes (3)')
     })
 
     it('should add log entry mentioning all tied players', () => {
@@ -236,7 +236,7 @@ describe('gameStore - Great Purge', () => {
       expect(purgeLog).toBeDefined()
       expect(purgeLog?.message).toContain(players[2].name)
       expect(purgeLog?.message).toContain(players[3].name)
-      expect(purgeLog?.message).toContain('2')
+      expect(purgeLog?.message).toContain('received the most votes (2)')
     })
 
     it('should set activeGreatPurge to null after resolution', () => {
