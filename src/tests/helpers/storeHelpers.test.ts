@@ -1,7 +1,7 @@
 // Copyright © 2025 William Lay
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { useGameStore } from '../../store/gameStore'
 import { DEFAULT_SEATS, getPlayer, getPlayerByName, setUpGame } from './storeHelpers'
 
@@ -60,6 +60,18 @@ describe('storeHelpers - setUpGame', () => {
 
     expect(useGameStore.getState().roundNumber).toBe(1)
     expect(getPlayer('player-1').rubles).toBe(1500)
+  })
+
+  it('restores actions a previous test stubbed', () => {
+    const endTurn = vi.fn()
+    setUpGame({ state: { endTurn } })
+    expect(useGameStore.getState().endTurn).toBe(endTurn)
+
+    setUpGame()
+
+    expect(useGameStore.getState().endTurn).not.toBe(endTurn)
+    useGameStore.getState().endTurn()
+    expect(endTurn).not.toHaveBeenCalled()
   })
 })
 

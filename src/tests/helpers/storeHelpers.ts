@@ -36,23 +36,22 @@ export interface GameIds {
  * index 0 (`player-0`), then the given players (`player-1`, `player-2`, ...).
  * The first player after Stalin is the current player, with nothing pending.
  * `state` is applied last, so it can override any of that.
+ *
+ * The whole store is replaced with its initial state first, actions included,
+ * so an action a previous test stubbed through `state` does not leak into the
+ * next one. `resetGame` alone only resets data.
  */
 export function setUpGame (options: SetUpGameOptions = {}): GameIds {
   const { players = DEFAULT_SEATS, state = {} } = options
+  useGameStore.setState(useGameStore.getInitialState(), true)
   const store = useGameStore.getState()
   store.resetGame()
   store.initializePlayers([
     { name: 'Stalin', piece: null, isStalin: true },
     ...players.map((p) => ({ name: p.name, piece: p.piece, isStalin: false }))
   ])
-  useGameStore.setState({
-    gamePhase: 'playing',
-    currentPlayerIndex: 1,
-    turnPhase: 'pre-roll',
-    pendingAction: null,
-    isRolling: false,
-    ...state
-  })
+  // initializePlayers makes the first seat after Stalin current; the rest are store defaults
+  useGameStore.setState({ gamePhase: 'playing', ...state })
   const all = useGameStore.getState().players
   return {
     stalinId: all[0].id,

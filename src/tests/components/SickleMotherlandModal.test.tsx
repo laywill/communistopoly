@@ -8,10 +8,7 @@ import { useGameStore } from '../../store/gameStore'
 import { getPlayer, setUpGame } from '../helpers/storeHelpers'
 
 function setupSickle (rubles: number): string {
-  const { playerIds: [sasha] } = setUpGame({
-    players: [{ name: 'Sasha', piece: 'sickle' }],
-    state: { hasRolled: false }
-  })
+  const { playerIds: [sasha] } = setUpGame({ players: [{ name: 'Sasha', piece: 'sickle' }] })
   useGameStore.getState().updatePlayer(sasha, { rubles, sickleMotherlandForgotten: false })
   return sasha
 }
