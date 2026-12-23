@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/gameStore';
 import { getSpaceById } from '../../data/spaces';
 import { PROPERTY_GROUPS, COLLECTIVIZATION_LEVELS } from '../../data/properties';
 import { PropertyGroup } from '../../types/game';
+import { getMortgageValue, getUnmortgageCost } from '../../store/helpers/mortgage';
 import { ImprovementModal } from './ImprovementModal';
 import styles from './PropertyManagementModal.module.css';
 
@@ -60,7 +61,7 @@ export function PropertyManagementModal({ playerId, onClose }: PropertyManagemen
     if (property.mortgaged) {
       unmortgageProperty(spaceId, playerId);
     } else {
-      if (confirm(`Mortgage ${space.name} for ₽${String(Math.floor((space.baseCost ?? 0) * 0.5))}?`)) {
+      if (confirm(`Mortgage ${space.name} for ₽${String(getMortgageValue(space.baseCost ?? 0))}?`)) {
         mortgageProperty(spaceId);
       }
     }
@@ -125,8 +126,8 @@ export function PropertyManagementModal({ playerId, onClose }: PropertyManagemen
                       if (!space || !property) return null;
 
                       const levelInfo = COLLECTIVIZATION_LEVELS[property.collectivizationLevel];
-                      const mortgageValue = Math.floor((space.baseCost ?? 0) * 0.5);
-                      const unmortgageCost = Math.floor((space.baseCost ?? 0) * 0.6);
+                      const mortgageValue = getMortgageValue(space.baseCost ?? 0);
+                      const unmortgageCost = getUnmortgageCost(space.baseCost ?? 0);
 
                       return (
                         <div

@@ -8,9 +8,10 @@ import { PropertyManagementModal } from '../../components/modals/PropertyManagem
 import { useGameStore } from '../../store/gameStore';
 
 const ANN = 'player-1';
-const VORKUTA = 1; // base cost 60: mortgage ₽30, unmortgage ₽36
+const VORKUTA = 1; // base cost 60: mortgage ₽30, unmortgage ₽33
 const KOLYMA = 3;
 const MOSCOW_STATION = 5; // base cost 200
+const MINISTRY_OF_LOVE = 19; // base cost 200: mortgage ₽100, unmortgage ₽110
 
 function setUp(rubles = 500) {
   const store = useGameStore.getState();
@@ -122,7 +123,18 @@ describe('PropertyManagementModal', () => {
     expect(property(VORKUTA).mortgaged).toBe(true);
     expect(annRubles()).toBe(530);
     expect(screen.getByText('MORTGAGED')).toBeInTheDocument();
-    expect(screen.getByText('UNMORTGAGE (₽36)')).toBeEnabled();
+    expect(screen.getByText('UNMORTGAGE (₽33)')).toBeEnabled();
+  });
+
+  it('shows and charges 110% of the mortgage value to unmortgage, as in the rules example (#357)', () => {
+    give(MINISTRY_OF_LOVE);
+    setMortgaged(MINISTRY_OF_LOVE);
+    render(<PropertyManagementModal playerId={ANN} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByText('UNMORTGAGE (₽110)'));
+
+    expect(property(MINISTRY_OF_LOVE).mortgaged).toBe(false);
+    expect(annRubles()).toBe(390);
   });
 
   it('leaves the property alone when the mortgage is not confirmed', () => {
@@ -141,11 +153,11 @@ describe('PropertyManagementModal', () => {
     setMortgaged(VORKUTA);
     render(<PropertyManagementModal playerId={ANN} onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByText('UNMORTGAGE (₽36)'));
+    fireEvent.click(screen.getByText('UNMORTGAGE (₽33)'));
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(property(VORKUTA).mortgaged).toBe(false);
-    expect(annRubles()).toBe(464);
+    expect(annRubles()).toBe(467);
     expect(screen.queryByText('MORTGAGED')).not.toBeInTheDocument();
   });
 
@@ -167,7 +179,7 @@ describe('PropertyManagementModal', () => {
     setMortgaged(VORKUTA);
     render(<PropertyManagementModal playerId={ANN} onClose={vi.fn()} />);
 
-    const button = screen.getByText('UNMORTGAGE (₽36)');
+    const button = screen.getByText('UNMORTGAGE (₽33)');
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute('title', '');
   });

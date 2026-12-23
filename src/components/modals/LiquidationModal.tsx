@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { getSpaceById } from '../../data/spaces';
 import { COLLECTIVIZATION_LEVELS } from '../../data/properties';
-import { MORTGAGE_VALUE_RATIO } from '../../store/constants';
+import { getMortgageValue } from '../../store/helpers/mortgage';
 import styles from './Modal.module.css';
 
 interface LiquidationModalProps {
@@ -56,9 +56,9 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
   };
 
   // Mortgage value: the same sum mortgageProperty pays out (#350)
-  const getMortgageValue = (spaceId: number): number => {
+  const mortgageValueOf = (spaceId: number): number => {
     const space = getSpaceById(spaceId);
-    return Math.floor((space?.baseCost ?? 0) * MORTGAGE_VALUE_RATIO);
+    return getMortgageValue(space?.baseCost ?? 0);
   };
 
   // Get total available funds through liquidation
@@ -71,7 +71,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
       // Add mortgage value if not already mortgaged
       if (!prop.mortgaged) {
-        total += getMortgageValue(prop.spaceId);
+        total += mortgageValueOf(prop.spaceId);
       }
     });
 
@@ -130,7 +130,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
     const space = getSpaceById(spaceId);
     if (!space) return;
 
-    const mortgageValue = getMortgageValue(spaceId);
+    const mortgageValue = mortgageValueOf(spaceId);
 
     // mortgageProperty credits the mortgage value and logs the mortgage itself
     mortgageProperty(spaceId);
@@ -293,7 +293,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
                       const space = getSpaceById(property.spaceId);
                       if (!space) return null;
 
-                      const mortgageValue = getMortgageValue(property.spaceId);
+                      const mortgageValue = mortgageValueOf(property.spaceId);
                       const canSellImprovement = property.collectivizationLevel > 0;
                       const canMortgage = !property.mortgaged && property.collectivizationLevel === 0;
 

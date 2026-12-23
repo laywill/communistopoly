@@ -5,7 +5,8 @@ import { StateCreator } from 'zustand'
 import type { GameStore } from '../types/storeTypes'
 import type { Player, Property } from '../../types/game'
 import { BOARD_SPACES, getSpaceById } from '../../data/spaces'
-import { COLLECTIVE_FARM_SPACE_IDS, MORTGAGE_VALUE_RATIO, UNMORTGAGE_COST_RATIO } from '../constants'
+import { COLLECTIVE_FARM_SPACE_IDS } from '../constants'
+import { getMortgageValue, getUnmortgageCost } from '../helpers/mortgage'
 
 // Slice state interface
 export interface PropertySliceState {
@@ -116,7 +117,7 @@ export const createPropertySlice: StateCreator<
     if (property.mortgaged || property.collectivizationLevel > 0) return
 
     const space = getSpaceById(spaceId)
-    const mortgageValue = Math.floor((space?.baseCost ?? 0) * MORTGAGE_VALUE_RATIO)
+    const mortgageValue = getMortgageValue(space?.baseCost ?? 0)
 
     // The State pays the player half the base cost (#335). Like other State
     // payouts, the player is paid in full; adjustTreasury floors the treasury at zero.
@@ -151,7 +152,7 @@ export const createPropertySlice: StateCreator<
     if (!property.mortgaged || property.custodianId !== playerId) return
 
     const space = getSpaceById(spaceId)
-    const unmortgageCost = Math.floor((space?.baseCost ?? 0) * UNMORTGAGE_COST_RATIO)
+    const unmortgageCost = getUnmortgageCost(space?.baseCost ?? 0)
 
     if (player.rubles < unmortgageCost) return
 
