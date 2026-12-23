@@ -132,7 +132,8 @@ describe('TaxModal - Revolutionary Contribution', () => {
 
     renderTax(REVOLUTIONARY_CONTRIBUTION);
 
-    expect(screen.getByText('Total Wealth:').nextElementSibling).toHaveTextContent('₽0');
+    // The breakdown adds up: ₽50 + ₽0 - ₽500
+    expect(screen.getByText('Total Wealth:').nextElementSibling).toHaveTextContent('-₽450');
     expect(screen.getByText('15% of Total Wealth').nextElementSibling).toHaveTextContent('₽0');
   });
 
@@ -313,6 +314,14 @@ describe('TaxModal - Bourgeois Decadence Tax', () => {
     useGameStore.setState((state) => ({
       properties: state.properties.map((p) => (p.spaceId === STALINS_OFFICE ? { ...p, mortgaged: true } : p)),
     }));
+
+    renderTax(BOURGEOIS_DECADENCE);
+
+    expect(screen.getByText(/YOU ARE THE WEALTHIEST COMRADE/)).toBeInTheDocument();
+  });
+
+  it('ignores eliminated comrades, who keep their rubles, when finding the wealthiest', () => {
+    useGameStore.getState().updatePlayer(BEN, { rubles: 5000, isEliminated: true });
 
     renderTax(BOURGEOIS_DECADENCE);
 

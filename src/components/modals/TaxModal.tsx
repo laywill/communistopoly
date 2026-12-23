@@ -40,16 +40,17 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
   // mortgaged property at its mortgage value, improvements at their value, less debt
   const playerWealth = calculateTotalWealth(player, properties);
   const isWealthiestPlayer = players
-    .filter((p) => !p.isStalin && p.id !== playerId)
+    .filter((p) => !p.isStalin && !p.isEliminated && p.id !== playerId)
     .every((p) => playerWealth >= calculateTotalWealth(p, properties));
 
   // Breakdown for display: wealth is rubles plus property, less debt
   const debtAmount = player.debt?.amount ?? 0;
   const propertyValue = playerWealth - player.rubles + debtAmount;
 
-  // Debt can take wealth below zero, but a contribution is never negative
-  const totalWealth = Math.max(0, playerWealth);
-  const percentageAmount = Math.floor(totalWealth * 0.15);
+  // Debt can take wealth below zero; the breakdown shows it as it is, but a
+  // contribution is never negative
+  const percentageAmount = Math.floor(Math.max(0, playerWealth) * 0.15);
+  const totalWealthText = playerWealth < 0 ? `-₽${String(-playerWealth)}` : `₽${String(playerWealth)}`;
   const flatAmount = 200;
 
   const handleRevolutionaryChoice = (choice: 'percentage' | 'flat') => {
@@ -201,7 +202,7 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
                   <div className={styles.wealthDivider}></div>
                   <div className={styles.wealthTotal}>
                     <span>Total Wealth:</span>
-                    <span>₽{totalWealth}</span>
+                    <span>{totalWealthText}</span>
                   </div>
                 </div>
               </div>

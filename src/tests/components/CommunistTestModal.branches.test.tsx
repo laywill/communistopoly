@@ -301,6 +301,18 @@ describe('CommunistTestModal - Red Star execution (#344)', () => {
     expect(getPlayer(annId).isEliminated).toBe(true)
   })
 
+  it('says the Red Star was executed when Stalin punishes a trick question', () => {
+    const annId = setupGame('redStar')
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'partyMember' })
+    render(<CommunistTestModal question={TRICK} testedPlayerId={annId} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /PUNISH/ }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(EXECUTION)
+    expect(getPlayer(annId).isEliminated).toBe(true)
+  })
+
   it('does not announce an execution when a Red Star is demoted to a rank above Proletariat', () => {
     const annId = setupGame('redStar')
     useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'commissar' })
