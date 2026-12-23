@@ -19,6 +19,8 @@ import { BREAD_LOAF_WEALTH_CAP, COMMUNIST_TEST_FAILURES_FOR_DEMOTION } from '../
 export interface CommunistTestOutcome {
   /** True when this answer cost the player a rank. */
   demoted: boolean
+  /** True when that demotion executed the player (a Red Star falling to Proletariat). */
+  executed: boolean
 }
 
 // Slice state interface
@@ -150,10 +152,11 @@ export const createCardSlice: StateCreator<
         playerId: currentPlayer.id
       })
       set({ pendingAction: null, turnPhase: 'post-turn' })
-      return { demoted: false }
+      return { demoted: false, executed: false }
     }
 
     let demoted = false
+    let executed = false
 
     if (isCorrect) {
       // Correct answer
@@ -248,7 +251,10 @@ export const createCardSlice: StateCreator<
       if (rankLoss) {
         get().demotePlayer(currentPlayer.id)
         // demotePlayer does nothing at the lowest rank, so report what actually happened.
-        demoted = get().players.find((p) => p.id === currentPlayer.id)?.rank !== currentPlayer.rank
+        const after = get().players.find((p) => p.id === currentPlayer.id)
+        demoted = after?.rank !== currentPlayer.rank
+        // A Red Star demoted to Proletariat is executed on the spot (#344)
+        executed = after?.isEliminated === true
       }
 
       get().addLogEntry({
@@ -259,6 +265,6 @@ export const createCardSlice: StateCreator<
     }
 
     set({ pendingAction: null, turnPhase: 'post-turn' })
-    return { demoted }
+    return { demoted, executed }
   }
 })

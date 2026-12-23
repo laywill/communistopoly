@@ -666,7 +666,7 @@ describe('gameStore - Cards & Questions', () => {
 
       const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
 
-      expect(outcome).toEqual({ demoted: false })
+      expect(outcome).toEqual({ demoted: false, executed: false })
       expect(currentPlayer().rank).toBe('partyMember')
       expect(currentPlayer().consecutiveFailedTests).toBe(1)
     })
@@ -677,8 +677,8 @@ describe('gameStore - Cards & Questions', () => {
       const first = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
       const second = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
 
-      expect(first).toEqual({ demoted: false })
-      expect(second).toEqual({ demoted: true })
+      expect(first).toEqual({ demoted: false, executed: false })
+      expect(second).toEqual({ demoted: true, executed: false })
       expect(currentPlayer().rank).toBe('partyMember')
       expect(currentPlayer().consecutiveFailedTests).toBe(0)
     })
@@ -690,7 +690,7 @@ describe('gameStore - Cards & Questions', () => {
       useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
       const third = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
 
-      expect(third).toEqual({ demoted: false })
+      expect(third).toEqual({ demoted: false, executed: false })
       expect(currentPlayer().rank).toBe('partyMember')
       expect(currentPlayer().consecutiveFailedTests).toBe(1)
     })
@@ -702,8 +702,8 @@ describe('gameStore - Cards & Questions', () => {
       const correct = useGameStore.getState().answerCommunistTest(question, 'correct', '')
       const wrong = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
 
-      expect(correct).toEqual({ demoted: false })
-      expect(wrong).toEqual({ demoted: false })
+      expect(correct).toEqual({ demoted: false, executed: false })
+      expect(wrong).toEqual({ demoted: false, executed: false })
       expect(currentPlayer().rank).toBe('partyMember')
       expect(currentPlayer().consecutiveFailedTests).toBe(1)
     })
@@ -713,17 +713,17 @@ describe('gameStore - Cards & Questions', () => {
 
       const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
 
-      expect(outcome).toEqual({ demoted: false })
+      expect(outcome).toEqual({ demoted: false, executed: false })
       expect(currentPlayer().rank).toBe('proletariat')
       expect(currentPlayer().consecutiveFailedTests).toBe(0)
     })
 
-    it('executes a Red Star demoted to Proletariat by a second failure in a row', () => {
+    it('executes a Red Star demoted to Proletariat by a second failure in a row, and reports it (#344)', () => {
       useGameStore.getState().updatePlayer(currentPlayer().id, { piece: 'redStar', rank: 'partyMember', consecutiveFailedTests: 1 })
 
       const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
 
-      expect(outcome).toEqual({ demoted: true })
+      expect(outcome).toEqual({ demoted: true, executed: true })
       expect(currentPlayer().rank).toBe('proletariat')
       expect(currentPlayer().isEliminated).toBe(true)
     })
@@ -733,7 +733,7 @@ describe('gameStore - Cards & Questions', () => {
 
       const outcome = useGameStore.getState().answerCommunistTest({ ...question, difficulty: 'trick' }, 'wrong answer', '')
 
-      expect(outcome).toEqual({ demoted: false })
+      expect(outcome).toEqual({ demoted: false, executed: false })
       expect(currentPlayer().rank).toBe('partyMember')
       expect(currentPlayer().consecutiveFailedTests).toBe(1)
     })

@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { getSpaceById } from '../../data/spaces';
+import { calculateTotalWealth } from '../../store/helpers/wealthCalculation';
 import styles from './TaxModal.module.css';
 
 interface TaxModalProps {
@@ -35,66 +36,21 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
   const isRevolutionaryContribution = spaceId === 4;
   const isBourgeoisDecadence = spaceId === 38;
 
-  // Calculate total wealth for Revolutionary Contribution
-  const calculateTotalWealth = (): number => {
-    let wealth = player.rubles;
+  // Wealth is counted as the end screen and the game-end check count it (#347):
+  // mortgaged property at its mortgage value, improvements at their value, less debt
+  const playerWealth = calculateTotalWealth(player, properties);
+  const isWealthiestPlayer = players
+    .filter((p) => !p.isStalin && p.id !== playerId)
+    .every((p) => playerWealth >= calculateTotalWealth(p, properties));
 
-    // Add property values
-    player.properties.forEach((propId) => {
-      const prop = properties.find((p) => p.spaceId === parseInt(propId));
-      if (prop) {
-        const propSpace = getSpaceById(prop.spaceId);
-        if (propSpace?.baseCost) {
-          wealth += propSpace.baseCost;
-        }
-      }
-    });
+  // Breakdown for display: wealth is rubles plus property, less debt
+  const debtAmount = player.debt?.amount ?? 0;
+  const propertyValue = playerWealth - player.rubles + debtAmount;
 
-    // Add improvement values (collectivization levels)
-    player.properties.forEach((propId) => {
-      const prop = properties.find((p) => p.spaceId === parseInt(propId));
-      if (prop && prop.collectivizationLevel > 0) {
-        // Each level 1-4 costs 100₽, level 5 costs 200₽
-        const improvementCost = prop.collectivizationLevel <= 4
-          ? prop.collectivizationLevel * 100
-          : 400 + 200; // 4 * 100 + 200 for level 5
-        wealth += improvementCost;
-      }
-    });
-
-    return wealth;
-  };
-
-  // Check if player is wealthiest for Bourgeois Decadence
-  const isWealthiest = (): boolean => {
-    const playerWealth = calculateTotalWealth();
-    const otherPlayers = players.filter((p) => !p.isStalin && p.id !== playerId);
-
-    return otherPlayers.every((p) => {
-      let otherWealth = p.rubles;
-      p.properties.forEach((propId) => {
-        const prop = properties.find((pr) => pr.spaceId === parseInt(propId));
-        if (prop) {
-          const propSpace = getSpaceById(prop.spaceId);
-          if (propSpace?.baseCost) {
-            otherWealth += propSpace.baseCost;
-          }
-          if (prop.collectivizationLevel > 0) {
-            const improvementCost = prop.collectivizationLevel <= 4
-              ? prop.collectivizationLevel * 100
-              : 400 + 200;
-            otherWealth += improvementCost;
-          }
-        }
-      });
-      return playerWealth >= otherWealth;
-    });
-  };
-
-  const totalWealth = calculateTotalWealth();
+  // Debt can take wealth below zero, but a contribution is never negative
+  const totalWealth = Math.max(0, playerWealth);
   const percentageAmount = Math.floor(totalWealth * 0.15);
   const flatAmount = 200;
-  const isWealthiestPlayer = isWealthiest();
 
   const handleRevolutionaryChoice = (choice: 'percentage' | 'flat') => {
     setPlayerChoice(choice);
@@ -234,8 +190,14 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
                   </div>
                   <div className={styles.wealthItem}>
                     <span>Property values:</span>
-                    <span>₽{totalWealth - player.rubles}</span>
+                    <span>₽{propertyValue}</span>
                   </div>
+                  {debtAmount > 0 && (
+                    <div className={styles.wealthItem}>
+                      <span>Debt owed:</span>
+                      <span>-₽{debtAmount}</span>
+                    </div>
+                  )}
                   <div className={styles.wealthDivider}></div>
                   <div className={styles.wealthTotal}>
                     <span>Total Wealth:</span>

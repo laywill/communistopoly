@@ -80,7 +80,8 @@ describe('TaxModal - Revolutionary Contribution', () => {
 
   it('shows the wealth breakdown including property and improvement values', () => {
     useGameStore.getState().updatePlayer(ANN, { rubles: 1000 });
-    // 350 + 400 base cost, +200 for level 2, +600 for level 5 (4 x 100 + 200)
+    // 350 + 400 base cost, plus ₽50 per improvement level (2 + 5 levels): the
+    // shared wealth helper's figures (#347)
     grantProperties(ANN, [
       { spaceId: STALINS_OFFICE, level: 2 },
       { spaceId: LENINS_MAUSOLEUM, level: 5 },
@@ -94,12 +95,45 @@ describe('TaxModal - Revolutionary Contribution', () => {
 
     expect(screen.getByRole('heading', { name: 'Revolutionary Contribution' })).toBeInTheDocument();
     expect(screen.getByText('₽1000')).toBeInTheDocument();
-    expect(screen.getByText('₽1550')).toBeInTheDocument();
-    expect(screen.getByText('₽2550')).toBeInTheDocument();
-    // 15% of 2550, rounded down
-    expect(screen.getByText('₽382')).toBeInTheDocument();
+    expect(screen.getByText('₽1100')).toBeInTheDocument();
+    expect(screen.getByText('₽2100')).toBeInTheDocument();
+    // 15% of 2100
+    expect(screen.getByText('₽315')).toBeInTheDocument();
     expect(screen.getByText('₽200')).toBeInTheDocument();
+    expect(screen.queryByText('Debt owed:')).not.toBeInTheDocument();
     expect(screen.queryByText('PAY TAX')).not.toBeInTheDocument();
+  });
+
+  it('counts wealth as the shared helper does: mortgaged property at half, less debt (#347)', () => {
+    useGameStore.getState().updatePlayer(ANN, { rubles: 1000 });
+    grantProperties(ANN, [{ spaceId: STALINS_OFFICE, level: 0 }]);
+    useGameStore.setState((state) => ({
+      properties: state.properties.map((p) => (p.spaceId === STALINS_OFFICE ? { ...p, mortgaged: true } : p)),
+    }));
+    useGameStore.getState().updatePlayer(ANN, {
+      debt: { id: 'debt-1', debtorId: ANN, creditorId: BEN, amount: 100, createdAtRound: 1, reason: 'rent' },
+    });
+
+    renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    // 1000 rubles + 200 (400 mortgaged at 50%) - 100 debt
+    expect(screen.getByText('Property values:').nextElementSibling).toHaveTextContent('₽200');
+    expect(screen.getByText('Debt owed:').nextElementSibling).toHaveTextContent('-₽100');
+    expect(screen.getByText('Total Wealth:').nextElementSibling).toHaveTextContent('₽1100');
+    // 15% of 1100
+    expect(screen.getByText('₽165')).toBeInTheDocument();
+  });
+
+  it('never asks a contribution below zero when debt outweighs wealth', () => {
+    useGameStore.getState().updatePlayer(ANN, {
+      rubles: 50,
+      debt: { id: 'debt-1', debtorId: ANN, creditorId: BEN, amount: 500, createdAtRound: 1, reason: 'rent' },
+    });
+
+    renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    expect(screen.getByText('Total Wealth:').nextElementSibling).toHaveTextContent('₽0');
+    expect(screen.getByText('15% of Total Wealth').nextElementSibling).toHaveTextContent('₽0');
   });
 
   it('moves to the audit decision once a method is chosen', () => {
@@ -251,7 +285,7 @@ describe('TaxModal - Bourgeois Decadence Tax', () => {
   beforeEach(setUpGame);
 
   it('charges ₽100 with no demotion when someone else is wealthier', () => {
-    // Ben: 1000 + 350 base + 600 for a People's Palace = 1950, more than Ann's 1500
+    // Ben: 1000 + 350 base + 250 for a People's Palace (5 levels x ₽50) = 1600, more than Ann's 1500
     useGameStore.getState().updatePlayer(BEN, { rubles: 1000 });
     grantProperties(BEN, [{ spaceId: LENINS_MAUSOLEUM, level: 5 }]);
     useGameStore.getState().updatePlayer(ANN, { rank: 'partyMember' });
@@ -271,9 +305,23 @@ describe('TaxModal - Bourgeois Decadence Tax', () => {
     expectTurnResolved(onClose);
   });
 
+  it('values a rival\'s mortgaged property at half when finding the wealthiest comrade (#347)', () => {
+    // Ben: 1200 + 400 mortgaged at 50% = 1400, less than Ann's 1500. At full
+    // base cost (TaxModal's old formula) Ben would have had 1600.
+    useGameStore.getState().updatePlayer(BEN, { rubles: 1200 });
+    grantProperties(BEN, [{ spaceId: STALINS_OFFICE, level: 0 }]);
+    useGameStore.setState((state) => ({
+      properties: state.properties.map((p) => (p.spaceId === STALINS_OFFICE ? { ...p, mortgaged: true } : p)),
+    }));
+
+    renderTax(BOURGEOIS_DECADENCE);
+
+    expect(screen.getByText(/YOU ARE THE WEALTHIEST COMRADE/)).toBeInTheDocument();
+  });
+
   it('charges the wealthiest comrade ₽200 and demotes them, ignoring Stalin and counting ties', () => {
-    // Ben: 1000 + 400 base + 100 for level 1 = 1500, a tie with Ann
-    useGameStore.getState().updatePlayer(BEN, { rubles: 1000 });
+    // Ben: 1050 + 400 base + 50 for level 1 = 1500, a tie with Ann
+    useGameStore.getState().updatePlayer(BEN, { rubles: 1050 });
     grantProperties(BEN, [{ spaceId: STALINS_OFFICE, level: 1 }]);
     useGameStore.getState().updatePlayer(BEN, {
       properties: [...player(BEN).properties, String(REVOLUTIONARY_CONTRIBUTION)],

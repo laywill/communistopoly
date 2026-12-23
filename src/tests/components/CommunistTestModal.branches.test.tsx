@@ -286,6 +286,34 @@ describe('CommunistTestModal - trick question judgement screen', () => {
   })
 })
 
+describe('CommunistTestModal - Red Star execution (#344)', () => {
+  const EXECUTION = "☠ Ann's Red Star has fallen to Proletariat: executed and out of the game!"
+
+  it('says the Red Star was executed when a second failure demotes a Party Member', () => {
+    const annId = setupGame('redStar')
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'partyMember' })
+    render(<CommunistTestModal question={HARD} testedPlayerId={annId} onClose={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    expect(screen.getByText('⚠ Demoted one rank (2 consecutive failures)')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(EXECUTION)
+    expect(getPlayer(annId).isEliminated).toBe(true)
+  })
+
+  it('does not announce an execution when a Red Star is demoted to a rank above Proletariat', () => {
+    const annId = setupGame('redStar')
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'commissar' })
+    render(<CommunistTestModal question={HARD} testedPlayerId={annId} onClose={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    expect(screen.getByText('⚠ Demoted one rank (2 consecutive failures)')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(getPlayer(annId).isEliminated).toBe(false)
+  })
+})
+
 describe('CommunistTestModal - cannot be dismissed from the backdrop', () => {
   function clickBackdropAndCard (container: HTMLElement): void {
     const overlay = container.firstChild as HTMLElement
