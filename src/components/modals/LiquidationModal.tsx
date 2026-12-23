@@ -123,25 +123,18 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
     const mortgageValue = getMortgageValue(spaceId);
 
-    // Mortgage the property
+    // mortgageProperty credits the mortgage value and logs the mortgage itself
     mortgageProperty(spaceId);
-
-    // Add funds to player
-    updatePlayer(playerId, {
-      rubles: player.rubles + mortgageValue,
-    });
 
     setLiquidatedValue(liquidatedValue + mortgageValue);
 
-    addLogEntry({
-      type: 'property',
-      message: `${player.name} mortgaged ${space.name} for ₽${String(mortgageValue)}`,
-      playerId,
-    });
+    // Read the balance back from the store rather than this render's snapshot
+    const rublesAfterMortgage =
+      useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? player.rubles + mortgageValue;
 
     // Check if debt is now paid
-    if (player.rubles + mortgageValue >= remainingDebt) {
-      handlePayDebt(player.rubles + mortgageValue);
+    if (rublesAfterMortgage >= remainingDebt) {
+      handlePayDebt(rublesAfterMortgage);
     }
   };
 
@@ -181,26 +174,8 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
   };
 
   const handleCannotPay = () => {
-    // Create debt if total available funds can cover it
-    if (totalAvailable >= remainingDebt) {
-      // Player chose not to liquidate, create debt
-      createDebt(playerId, creditorId, remainingDebt, reason);
-
-      addLogEntry({
-        type: 'payment',
-        message: `${player.name} chose not to liquidate assets. Debt of ₽${String(remainingDebt)} created. Must pay within one round!`,
-        playerId,
-      });
-    } else {
-      // Insufficient assets, create debt anyway (will lead to Gulag)
-      createDebt(playerId, creditorId, remainingDebt, reason);
-
-      addLogEntry({
-        type: 'payment',
-        message: `${player.name} has insufficient assets to pay ₽${String(remainingDebt)}. Debt created - face Gulag if not paid within one round!`,
-        playerId,
-      });
-    }
+    // createDebt records the debt and writes the log entry (pay within one round or face the Gulag)
+    createDebt(playerId, creditorId, remainingDebt, reason);
 
     setPendingAction(null);
     setTurnPhase('post-turn');
@@ -376,7 +351,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
                 )}
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons. Once liquidation raises enough, the debt is paid automatically. */}
               <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
                 <button
                   onClick={handleCannotPay}
@@ -385,16 +360,6 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
                 >
                   Cannot Pay - Create Debt
                 </button>
-
-                {player.rubles >= remainingDebt && (
-                  <button
-                    onClick={() => { handlePayDebt(); }}
-                    className={styles.primaryButton}
-                    style={{ flex: 1 }}
-                  >
-                    Pay Debt Now (₽{remainingDebt})
-                  </button>
-                )}
               </div>
 
               {totalAvailable < remainingDebt && (
