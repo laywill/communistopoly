@@ -718,6 +718,16 @@ describe('gameStore - Cards & Questions', () => {
       expect(currentPlayer().consecutiveFailedTests).toBe(0)
     })
 
+    it('executes a Red Star demoted to Proletariat by a second failure in a row', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { piece: 'redStar', rank: 'partyMember', consecutiveFailedTests: 1 })
+
+      const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(outcome).toEqual({ demoted: true })
+      expect(currentPlayer().rank).toBe('proletariat')
+      expect(currentPlayer().isEliminated).toBe(true)
+    })
+
     it('reports no demotion when the Vodka Bottle shrugs off a trick question', () => {
       useGameStore.getState().updatePlayer(currentPlayer().id, { piece: 'vodkaBottle', rank: 'partyMember', consecutiveFailedTests: 1 })
 
