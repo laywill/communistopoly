@@ -10,7 +10,8 @@ import { defineConfig } from 'eslint/config'
 
 export default defineConfig([
   {
-    ignores: ['dist/', '.vite/', 'node_modules/', 'megalinter-reports/', 'eslint.config.js', 'coverage/']
+    // .claude/worktrees/ holds Claude Code agents' isolated worktrees: full repo copies (#366)
+    ignores: ['dist/', '.vite/', 'node_modules/', 'megalinter-reports/', 'eslint.config.js', 'coverage/', '.claude/worktrees/']
   },
   {
     files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
