@@ -130,7 +130,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
     // Read the balance back from the store rather than this render's snapshot
     const rublesAfterMortgage =
-      useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? player.rubles;
+      useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? player.rubles + mortgageValue;
 
     // Check if debt is now paid
     if (rublesAfterMortgage >= remainingDebt) {
