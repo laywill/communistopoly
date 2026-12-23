@@ -12,13 +12,13 @@ const FIVE_YEAR_PLAN_BONUS = 100
 /**
  * Who takes part in a purge vote. Stalin declares the purge rather than taking
  * part, and eliminated players are out of the game, so neither may vote or be
- * voted for (#346). A player may vote for themselves; the rules say players
- * point at "another player", but an existing test allows it (see #365).
+ * voted for (#346). The rules say players point at "another player", so nobody
+ * may vote for themselves (#365).
  */
 const isValidPurgeVote = (players: Player[], voterId: string, targetId: string): boolean => {
   const isParticipant = (id: string): boolean =>
     players.some((p) => p.id === id && !p.isEliminated && !p.isStalin)
-  return isParticipant(voterId) && isParticipant(targetId)
+  return voterId !== targetId && isParticipant(voterId) && isParticipant(targetId)
 }
 
 // Slice state interface

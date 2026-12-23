@@ -137,14 +137,23 @@ describe('gameStore - Great Purge', () => {
       expect(state.activeGreatPurge).toBeNull()
     })
 
-    it('should allow a player to vote for themselves', () => {
+    it('does not record a vote for oneself: players point at another player (#365)', () => {
       const { voteInGreatPurge, players } = useGameStore.getState()
       const player = players[0]
 
       voteInGreatPurge(player.id, player.id)
 
       const state = useGameStore.getState()
-      expect(state.activeGreatPurge?.votes[player.id]).toBe(player.id)
+      expect(state.activeGreatPurge?.votes[player.id]).toBeUndefined()
+    })
+
+    it('keeps an earlier vote for another player when the voter then votes for themselves (#365)', () => {
+      const { voteInGreatPurge, players } = useGameStore.getState()
+
+      voteInGreatPurge(players[0].id, players[1].id)
+      voteInGreatPurge(players[0].id, players[0].id)
+
+      expect(useGameStore.getState().activeGreatPurge?.votes[players[0].id]).toBe(players[1].id)
     })
   })
 
@@ -175,9 +184,9 @@ describe('gameStore - Great Purge', () => {
 
       // Two players each get 2 votes (tie)
       voteInGreatPurge(players[0].id, players[2].id)
-      voteInGreatPurge(players[1].id, players[2].id)
+      voteInGreatPurge(players[1].id, players[3].id)
       voteInGreatPurge(players[2].id, players[3].id)
-      voteInGreatPurge(players[3].id, players[3].id)
+      voteInGreatPurge(players[3].id, players[2].id)
 
       resolveGreatPurge()
 
@@ -193,8 +202,7 @@ describe('gameStore - Great Purge', () => {
       const { voteInGreatPurge, resolveGreatPurge, players } = useGameStore.getState()
       const target = players[0]
 
-      // All players vote for target
-      voteInGreatPurge(players[0].id, target.id)
+      // Every other player votes for target
       voteInGreatPurge(players[1].id, target.id)
       voteInGreatPurge(players[2].id, target.id)
       voteInGreatPurge(players[3].id, target.id)
@@ -208,7 +216,7 @@ describe('gameStore - Great Purge', () => {
       const purgeLog = logs.find(log => log.message.includes('Great Purge is complete'))
       expect(purgeLog).toBeDefined()
       expect(purgeLog?.message).toContain(target.name)
-      expect(purgeLog?.message).toContain('4')
+      expect(purgeLog?.message).toContain('received the most votes (3)')
     })
 
     it('should add log entry mentioning all tied players', () => {
@@ -216,9 +224,9 @@ describe('gameStore - Great Purge', () => {
 
       // Two players tied with 2 votes each
       voteInGreatPurge(players[0].id, players[2].id)
-      voteInGreatPurge(players[1].id, players[2].id)
+      voteInGreatPurge(players[1].id, players[3].id)
       voteInGreatPurge(players[2].id, players[3].id)
-      voteInGreatPurge(players[3].id, players[3].id)
+      voteInGreatPurge(players[3].id, players[2].id)
 
       resolveGreatPurge()
 
@@ -228,7 +236,7 @@ describe('gameStore - Great Purge', () => {
       expect(purgeLog).toBeDefined()
       expect(purgeLog?.message).toContain(players[2].name)
       expect(purgeLog?.message).toContain(players[3].name)
-      expect(purgeLog?.message).toContain('2')
+      expect(purgeLog?.message).toContain('received the most votes (2)')
     })
 
     it('should set activeGreatPurge to null after resolution', () => {
@@ -441,6 +449,26 @@ describe('gameStore - Great Purge', () => {
         expect(useGameStore.getState().activeGreatPurge?.votes).toEqual({})
       })
 
+      it('does not count a self-vote already held in state, such as one from an older save (#365)', () => {
+        const { players } = useGameStore.getState()
+        // Player 1's vote for themselves (held before the store rejected
+        // self-votes) would tie them with Player 2, who has the only valid vote
+        useGameStore.setState(state => ({
+          activeGreatPurge: state.activeGreatPurge == null
+            ? null
+            : {
+                ...state.activeGreatPurge,
+                votes: { [players[0].id]: players[0].id, [players[2].id]: players[1].id }
+              }
+        }))
+
+        useGameStore.getState().resolveGreatPurge()
+
+        const after = useGameStore.getState().players
+        expect(after[0].inGulag).toBe(false)
+        expect(after[1].inGulag).toBe(true)
+      })
+
       it('neither counts nor jails players eliminated after the votes were cast', () => {
         const { players, voteInGreatPurge } = useGameStore.getState()
         // Player 4 gets the most votes, then is eliminated; Player 3's vote
@@ -474,7 +502,7 @@ describe('gameStore - Great Purge', () => {
 
       // Step 2: All players vote
       voteInGreatPurge(players[0].id, players[1].id)
-      voteInGreatPurge(players[1].id, players[1].id)
+      voteInGreatPurge(players[1].id, players[2].id)
       voteInGreatPurge(players[2].id, players[1].id)
       voteInGreatPurge(players[3].id, players[0].id)
 
