@@ -2,7 +2,8 @@
 // Licensed under the PolyForm Noncommercial License 1.0.0
 
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useGameStore } from '../../../store/gameStore'
+import { useGameStore, calculateTotalWealth } from '../../../store/gameStore'
+import { getSpaceById } from '../../../data/spaces'
 import { createTestProperty } from '../../helpers/gameStateHelpers'
 import { createPlayerWithPiece } from '../../helpers/pieceHelpers'
 import {
@@ -405,6 +406,110 @@ describe('Piece Abilities', () => {
         expect(updatedState.gameLog.length).toBe(initialLogLength)
         const player = updatedState.players.find(p => p.id === sicklePlayerId)
         expect(player?.hasUsedSickleHarvest).toBe(false)
+      })
+
+      it('should move the property between the players\' properties lists so wealth follows it', () => {
+        const { initializePlayers, sickleHarvest } = useGameStore.getState()
+
+        initializePlayers([
+          { name: 'Sickle Player', piece: 'sickle', isStalin: false },
+          { name: 'Target Player', piece: 'hammer', isStalin: false }
+        ])
+
+        const sicklePlayerId = useGameStore.getState().players[0].id
+        const targetPlayerId = useGameStore.getState().players[1].id
+
+        useGameStore.setState(state => ({
+          properties: [createTestProperty(1, { custodianId: targetPlayerId }), createTestProperty(3, { custodianId: targetPlayerId })],
+          players: state.players.map(p =>
+            p.id === targetPlayerId ? { ...p, properties: ['1', '3'] } : p
+          )
+        }))
+
+        const before = useGameStore.getState()
+        const sickleWealthBefore = calculateTotalWealth(before.players[0], before.properties)
+        const targetWealthBefore = calculateTotalWealth(before.players[1], before.properties)
+
+        sickleHarvest(sicklePlayerId, 1)
+
+        const after = useGameStore.getState()
+        const sicklePlayer = after.players[0]
+        const targetPlayer = after.players[1]
+        const value = getSpaceById(1)?.baseCost ?? 0
+
+        expect(sicklePlayer.properties).toEqual(['1'])
+        expect(targetPlayer.properties).toEqual(['3'])
+        expect(sicklePlayer.hasUsedSickleHarvest).toBe(true)
+        expect(value).toBeGreaterThan(0)
+        expect(calculateTotalWealth(sicklePlayer, after.properties)).toBe(sickleWealthBefore + value)
+        expect(calculateTotalWealth(targetPlayer, after.properties)).toBe(targetWealthBefore - value)
+      })
+
+      it('should add a State-owned property to the Sickle player\'s properties list', () => {
+        const { initializePlayers, setPropertyCustodian, sickleHarvest } = useGameStore.getState()
+
+        initializePlayers([
+          { name: 'Sickle Player', piece: 'sickle', isStalin: false }
+        ])
+
+        const sicklePlayerId = useGameStore.getState().players[0].id
+        setPropertyCustodian(1, null)
+
+        sickleHarvest(sicklePlayerId, 1)
+
+        expect(useGameStore.getState().players[0].properties).toEqual(['1'])
+      })
+
+      it('should count the harvested property towards the timeout winner', () => {
+        const { initializePlayers, sickleHarvest } = useGameStore.getState()
+
+        initializePlayers([
+          { name: 'Sickle Player', piece: 'sickle', isStalin: false },
+          { name: 'Target Player', piece: 'hammer', isStalin: false }
+        ])
+
+        const sicklePlayerId = useGameStore.getState().players[0].id
+        const targetPlayerId = useGameStore.getState().players[1].id
+
+        // The target is ₽10 ahead in cash but the harvested property (₽60) swings it
+        useGameStore.setState(state => ({
+          properties: [createTestProperty(1, { custodianId: targetPlayerId })],
+          players: state.players.map(p =>
+            p.id === targetPlayerId
+              ? { ...p, rubles: 1010, properties: ['1'] }
+              : { ...p, rubles: 1000 }
+          ),
+          gameStatistics: { ...state.gameStatistics, gameStartTime: new Date(Date.now() - 4 * 60 * 60 * 1000) }
+        }))
+
+        sickleHarvest(sicklePlayerId, 1)
+
+        expect(useGameStore.getState().checkGameEnd()).toBe('timeout')
+        expect(useGameStore.getState().winnerId).toBe(sicklePlayerId)
+      })
+
+      it('should not harvest a property the Sickle player already holds', () => {
+        const { initializePlayers, sickleHarvest } = useGameStore.getState()
+
+        initializePlayers([
+          { name: 'Sickle Player', piece: 'sickle', isStalin: false }
+        ])
+
+        const sicklePlayerId = useGameStore.getState().players[0].id
+
+        useGameStore.setState(state => ({
+          properties: [createTestProperty(1, { custodianId: sicklePlayerId })],
+          players: state.players.map(p => ({ ...p, properties: ['1'] }))
+        }))
+
+        sickleHarvest(sicklePlayerId, 1)
+
+        const updatedState = useGameStore.getState()
+        expect(updatedState.players[0].properties).toEqual(['1'])
+        expect(updatedState.players[0].hasUsedSickleHarvest).toBe(false)
+        expect(updatedState.gameLog.some(log =>
+          log.message.includes('Cannot harvest') && log.message.includes('already holds it')
+        )).toBe(true)
       })
     })
   })
@@ -955,6 +1060,71 @@ describe('Piece Abilities', () => {
 
         const updatedProperty = useGameStore.getState().properties[0]
         expect(updatedProperty.custodianId).toBeNull()
+      })
+
+      it('should remove the property from the victim\'s properties list so wealth drops', () => {
+        const { initializePlayers, ironCurtainDisappear } = useGameStore.getState()
+
+        initializePlayers([
+          { name: 'Iron Curtain Player', piece: 'ironCurtain', isStalin: false },
+          { name: 'Target Player', piece: 'hammer', isStalin: false }
+        ])
+
+        const ironPlayerId = useGameStore.getState().players[0].id
+        const targetPlayerId = useGameStore.getState().players[1].id
+
+        useGameStore.setState(state => ({
+          properties: [createTestProperty(1, { custodianId: targetPlayerId }), createTestProperty(3, { custodianId: targetPlayerId })],
+          players: state.players.map(p =>
+            p.id === targetPlayerId ? { ...p, properties: ['1', '3'] } : p
+          )
+        }))
+
+        const before = useGameStore.getState()
+        const ironWealthBefore = calculateTotalWealth(before.players[0], before.properties)
+        const targetWealthBefore = calculateTotalWealth(before.players[1], before.properties)
+
+        ironCurtainDisappear(ironPlayerId, 1)
+
+        const after = useGameStore.getState()
+        const ironPlayer = after.players[0]
+        const targetPlayer = after.players[1]
+        const value = getSpaceById(1)?.baseCost ?? 0
+
+        expect(targetPlayer.properties).toEqual(['3'])
+        expect(ironPlayer.properties).toEqual([])
+        expect(ironPlayer.hasUsedIronCurtainDisappear).toBe(true)
+        expect(value).toBeGreaterThan(0)
+        expect(calculateTotalWealth(targetPlayer, after.properties)).toBe(targetWealthBefore - value)
+        expect(calculateTotalWealth(ironPlayer, after.properties)).toBe(ironWealthBefore)
+      })
+
+      it('should stop the disappeared property counting towards the timeout winner', () => {
+        const { initializePlayers, ironCurtainDisappear } = useGameStore.getState()
+
+        initializePlayers([
+          { name: 'Iron Curtain Player', piece: 'ironCurtain', isStalin: false },
+          { name: 'Target Player', piece: 'hammer', isStalin: false }
+        ])
+
+        const ironPlayerId = useGameStore.getState().players[0].id
+        const targetPlayerId = useGameStore.getState().players[1].id
+
+        // The target is ₽10 behind in cash but ahead while it holds the ₽60 property
+        useGameStore.setState(state => ({
+          properties: [createTestProperty(1, { custodianId: targetPlayerId })],
+          players: state.players.map(p =>
+            p.id === targetPlayerId
+              ? { ...p, rubles: 990, properties: ['1'] }
+              : { ...p, rubles: 1000 }
+          ),
+          gameStatistics: { ...state.gameStatistics, gameStartTime: new Date(Date.now() - 4 * 60 * 60 * 1000) }
+        }))
+
+        ironCurtainDisappear(ironPlayerId, 1)
+
+        expect(useGameStore.getState().checkGameEnd()).toBe('timeout')
+        expect(useGameStore.getState().winnerId).toBe(ironPlayerId)
       })
     })
   })
