@@ -62,28 +62,102 @@ describe('gameStore - Party Directive: Go To Stoy', () => {
       expect(state.pendingAction?.type).toBe('stoy-pilfer')
     })
 
-    it('should handle Stoy passing bonus when moving from position < 0', () => {
+    it('should count a lap but charge no travel tax when landing exactly on STOY', () => {
       const { applyDirectiveEffect, players, updatePlayer } = useGameStore.getState()
       const player = players[0]
 
-      // Start player at position 25 (will pass STOY to get to 0)
-      updatePlayer(player.id, { position: 25 })
-      const playerAfterUpdate = useGameStore.getState().players.find(p => p.id === player.id)
-      expect(playerAfterUpdate).toBeDefined()
-      const initialRubles = playerAfterUpdate?.rubles ?? 0
+      // Landing exactly on STOY is not "passing" it (rules, STOY row): the
+      // player is offered the pilfer instead, as with a dice move
+      updatePlayer(player.id, { position: 25, rubles: 500, lapsCompleted: 0 })
 
       const goToStoyCard: DirectiveCard = {
         id: 'pd-1',
         title: 'ADVANCE TO STOY',
-        description: 'Report to checkpoint immediately. Pay travel tax if you pass.',
+        description: 'Report to checkpoint immediately.',
         effect: { type: 'move', destination: 0 }
       }
 
       applyDirectiveEffect(goToStoyCard, player.id)
 
       const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
-      // Should have paid travel tax when passing STOY
-      expect(updatedPlayer?.rubles).toBe(initialRubles - 200)
+      expect(updatedPlayer?.position).toBe(0)
+      expect(updatedPlayer?.rubles).toBe(500)
+      expect(updatedPlayer?.lapsCompleted).toBe(1)
+      expect(useGameStore.getState().pendingAction?.type).toBe('stoy-pilfer')
+    })
+
+    it('should charge travel tax and count a lap when a card move wraps past STOY', () => {
+      const { applyDirectiveEffect, players, updatePlayer } = useGameStore.getState()
+      const player = players[0]
+
+      // Drawn on space 36, ADVANCE TO MINISTRY OF LOVE (19) wraps past STOY
+      updatePlayer(player.id, {
+        position: 36,
+        rubles: 500,
+        lapsCompleted: 2,
+        tankRequisitionUsedThisLap: true
+      })
+      const initialTreasury = useGameStore.getState().stateTreasury
+
+      const advanceCard: DirectiveCard = {
+        id: 'pd-8',
+        title: 'ADVANCE TO MINISTRY OF LOVE',
+        description: 'You are required for questioning.',
+        effect: { type: 'move', destination: 19 }
+      }
+
+      applyDirectiveEffect(advanceCard, player.id)
+
+      const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
+      expect(updatedPlayer?.position).toBe(19)
+      expect(updatedPlayer?.rubles).toBe(300)
+      expect(updatedPlayer?.lapsCompleted).toBe(3)
+      expect(updatedPlayer?.tankRequisitionUsedThisLap).toBe(false)
+      expect(useGameStore.getState().stateTreasury).toBe(initialTreasury + 200)
+    })
+
+    it('should charge no travel tax and count no lap on a forward move that does not wrap', () => {
+      const { applyDirectiveEffect, players, updatePlayer } = useGameStore.getState()
+      const player = players[0]
+
+      // Drawn on space 7, ADVANCE TO MINISTRY OF LOVE (19) never reaches STOY
+      updatePlayer(player.id, { position: 7, rubles: 500, lapsCompleted: 0 })
+
+      const advanceCard: DirectiveCard = {
+        id: 'pd-8',
+        title: 'ADVANCE TO MINISTRY OF LOVE',
+        description: 'You are required for questioning.',
+        effect: { type: 'move', destination: 19 }
+      }
+
+      applyDirectiveEffect(advanceCard, player.id)
+
+      const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
+      expect(updatedPlayer?.position).toBe(19)
+      expect(updatedPlayer?.rubles).toBe(500)
+      expect(updatedPlayer?.lapsCompleted).toBe(0)
+    })
+
+    it('should charge no travel tax and count no lap for a "do not pass STOY" card', () => {
+      const { applyDirectiveEffect, players, updatePlayer } = useGameStore.getState()
+      const player = players[0]
+
+      // LABOUR REASSIGNMENT moves from 22 to 1 directly, without passing STOY
+      updatePlayer(player.id, { position: 22, rubles: 500, lapsCompleted: 0 })
+
+      const labourReassignmentCard: DirectiveCard = {
+        id: 'pd-2',
+        title: 'LABOUR REASSIGNMENT',
+        description: 'You are needed at Camp Vorkuta. Go directly, do not pass STOY.',
+        effect: { type: 'move', destination: 1, doNotPassStoy: true }
+      }
+
+      applyDirectiveEffect(labourReassignmentCard, player.id)
+
+      const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
+      expect(updatedPlayer?.position).toBe(1)
+      expect(updatedPlayer?.rubles).toBe(500)
+      expect(updatedPlayer?.lapsCompleted).toBe(0)
     })
 
     it('should resolve space for other move destinations (e.g., Breadline)', () => {

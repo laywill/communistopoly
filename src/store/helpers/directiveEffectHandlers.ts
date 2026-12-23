@@ -6,7 +6,7 @@ import type { DirectiveEffect } from '../../data/partyDirectiveCards'
 import type { GameStore } from '../types/storeTypes'
 import type { Player } from '../../types/game'
 import { calculateRailwayFee } from '../../utils/propertyUtils'
-import { RAILWAY_SPACE_IDS, BREAD_LOAF_WEALTH_CAP } from '../constants'
+import { RAILWAY_SPACE_IDS, BREAD_LOAF_WEALTH_CAP, BOARD_SIZE } from '../constants'
 
 /**
  * Handles the 'advanceToNearestRailway' custom directive: moves the player to
@@ -119,15 +119,15 @@ export function applyDirectiveEffectHandler(
   switch (effect.type) {
     case 'move':
       if (effect.destination !== undefined) {
-        const oldPosition = player.position
-        get().updatePlayer(playerId, { position: effect.destination })
-        // Check if passed STOY (wrapped around the board).
-        if (oldPosition > effect.destination && effect.destination === 0) {
-          // Moving backwards to STOY (wrapping around) - pay travel tax
-          get().handleStoyPassing(playerId)
-        } else if (oldPosition < effect.destination && effect.destination !== 0) {
-          // Moving forward past STOY (not landing on it)
-          get().handleStoyPassing(playerId)
+        if (effect.doNotPassStoy === true) {
+          // "Go directly, do not pass STOY": no lap and no travel tax
+          get().updatePlayer(playerId, { position: effect.destination })
+        } else {
+          // Card moves go forward, like a dice move: wrapping past STOY counts
+          // a lap and charges the travel tax, unless the player lands exactly
+          // on STOY, which offers the pilfer instead
+          const spaces = (effect.destination - player.position + BOARD_SIZE) % BOARD_SIZE
+          get().movePlayer(playerId, spaces)
         }
         // Resolve the space the player landed on
         get().setTurnPhase('resolving')

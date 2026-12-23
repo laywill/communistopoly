@@ -95,8 +95,13 @@ describe('gameStore - Party Directive: Missing Card Coverage', () => {
         const updatedPlayer1 = state.players.find(p => p.id === player1.id)
 
         expect(updatedPlayer1?.position).toBe(1)
-        // Should have paid quota to player2
-        expect(updatedPlayer1?.rubles).toBeLessThan(initialRubles)
+        // Quota to player2 is raised as a pending payment; no STOY tax is
+        // charged, as the card says "do not pass STOY"
+        expect(state.pendingAction).toEqual({
+          type: 'quota-payment',
+          data: { spaceId: 1, payerId: player1.id }
+        })
+        expect(updatedPlayer1?.rubles).toBe(initialRubles)
       })
     })
 
@@ -137,20 +142,19 @@ describe('gameStore - Party Directive: Missing Card Coverage', () => {
         expect(['property-purchase', 'quota-payment']).toContain(state.pendingAction?.type)
       })
 
-      it('should handle passing STOY and collect ₽200', () => {
+      it('should not charge STOY travel tax on a forward move that does not pass STOY', () => {
         const { applyDirectiveEffect, players, updatePlayer } = useGameStore.getState()
         const player = players[0]
 
-        // Start player at position 5 (will pass STOY to get to 39)
-        updatePlayer(player.id, { position: 5, rubles: 500 })
-        const initialRubles = useGameStore.getState().players.find(p => p.id === player.id)?.rubles ?? 0
+        // Moving from 5 to 39 goes forward without wrapping past STOY
+        updatePlayer(player.id, { position: 5, rubles: 500, lapsCompleted: 0 })
 
         applyDirectiveEffect(advanceToKremlinCard, player.id)
 
         const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
         expect(updatedPlayer?.position).toBe(39)
-        // Should have paid travel tax when passing STOY
-        expect(updatedPlayer?.rubles).toBe(initialRubles - 200)
+        expect(updatedPlayer?.rubles).toBe(500)
+        expect(updatedPlayer?.lapsCompleted).toBe(0)
       })
 
       it('should trigger quota payment if property is owned by another player', () => {
@@ -177,8 +181,13 @@ describe('gameStore - Party Directive: Missing Card Coverage', () => {
         const updatedPlayer1 = state.players.find(p => p.id === player1.id)
 
         expect(updatedPlayer1?.position).toBe(39)
-        // Should have paid quota to player2
-        expect(updatedPlayer1?.rubles).toBeLessThan(initialRubles)
+        // Quota to player2 is raised as a pending payment; no STOY tax is
+        // charged, as the move does not pass STOY
+        expect(state.pendingAction).toEqual({
+          type: 'quota-payment',
+          data: { spaceId: 39, payerId: player1.id }
+        })
+        expect(updatedPlayer1?.rubles).toBe(initialRubles)
       })
     })
   })
