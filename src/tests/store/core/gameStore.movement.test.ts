@@ -3,6 +3,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useGameStore } from '../../../store/gameStore'
+import { getSpaceById } from '../../../data/spaces'
 
 describe('gameStore - Dice Rolling & Movement', () => {
   beforeEach(() => {
@@ -393,7 +394,9 @@ describe('gameStore - Dice Rolling & Movement', () => {
       const movementLog = useGameStore.getState().gameLog.find(
         log => log.type === 'movement' && log.message.includes('moved from')
       )
+      expect(movementLog).toBeDefined()
       expect(movementLog?.message).not.toContain('Unknown')
+      expect(movementLog?.message).toContain(`to ${getSpaceById(38)?.name ?? 'missing space 38'}`)
     })
 
     it('should not count a backward move across STOY as passing it', () => {
