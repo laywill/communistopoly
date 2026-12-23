@@ -3,7 +3,7 @@
 
 import { StateCreator } from 'zustand'
 import type { GameStore } from '../types/storeTypes'
-import type { TradeOffer, TradeItems, Player } from '../../types/game'
+import type { TradeOffer, TradeItems, Player, Property } from '../../types/game'
 import { BREAD_LOAF_WEALTH_CAP } from '../constants'
 import { getSpaceById } from '../../data/spaces'
 
@@ -15,9 +15,12 @@ export interface TradeSliceState {
 // Slice actions interface
 export interface TradeSliceActions {
   proposeTrade: (fromPlayerId: string, toPlayerId: string, items: { offering: TradeItems, requesting: TradeItems }) => void
-  acceptTrade: (tradeId: string) => void
+  acceptTrade: (tradeId: string) => AcceptTradeResult
   rejectTrade: (tradeId: string) => void
 }
+
+/** Whether a trade went through, and if not, why it was cancelled */
+export type AcceptTradeResult = { accepted: true } | { accepted: false, reason: string }
 
 // Combined slice type
 export type TradeSlice = TradeSliceState & TradeSliceActions
@@ -38,6 +41,54 @@ const releaseFavours = (owesFavourTo: string[], creditorId: string, count: numbe
     }
     return true
   })
+}
+
+const propertyNames = (ids: string[]): string =>
+  [...new Set(ids)].map((id) => getSpaceById(parseInt(id))?.name ?? 'Unknown').join(', ')
+
+// Anything in an offer can change between proposal and acceptance: a property
+// is sold, liquidated or mortgaged, rubles are spent, the Gulag card is used,
+// favours are released. Returns a reason for each item a side can no longer
+// give; an empty list means the trade can go through as offered (#332, #351).
+const findStaleReasons = (trade: TradeOffer, fromPlayer: Player, toPlayer: Player, properties: Property[]): string[] => {
+  const sides = [
+    { giver: fromPlayer, receiver: toPlayer, items: trade.offering },
+    { giver: toPlayer, receiver: fromPlayer, items: trade.requesting }
+  ]
+  const propertyAt = (id: string): Property | undefined => properties.find((p) => String(p.spaceId) === id)
+
+  const notHeld = sides.flatMap(({ giver, items }) =>
+    items.properties.filter((id) => propertyAt(id)?.custodianId !== giver.id))
+  const mortgaged = sides.flatMap(({ giver, items }) =>
+    items.properties.filter((id) => propertyAt(id)?.custodianId === giver.id && propertyAt(id)?.mortgaged === true))
+
+  const reasons: string[] = []
+  // Who may trade: the same rule TradeModal uses to list partners
+  if (fromPlayer.isEliminated) reasons.push(`${fromPlayer.name} is no longer in the game`)
+  if (toPlayer.isEliminated) reasons.push(`${toPlayer.name} is no longer in the game`)
+  else if (toPlayer.inGulag) reasons.push(`${toPlayer.name} has been sent to the Gulag`)
+
+  if (notHeld.length > 0) reasons.push(`No longer held by the party trading it: ${propertyNames(notHeld)}`)
+  if (mortgaged.length > 0) reasons.push(`Mortgaged since the offer was made: ${propertyNames(mortgaged)}`)
+
+  for (const { giver, receiver, items } of sides) {
+    if (items.rubles > giver.rubles) {
+      reasons.push(`${giver.name} no longer has ₽${String(items.rubles)}`)
+    }
+    if (items.gulagCards > 0 && !giver.hasFreeFromGulagCard) {
+      reasons.push(`${giver.name} no longer holds a Gulag card`)
+    }
+    // A player holds at most one card (a flag), so a second would be lost.
+    // This also refuses swapping cards, which would leave one player without.
+    if (items.gulagCards > 0 && receiver.hasFreeFromGulagCard) {
+      reasons.push(`${receiver.name} already holds a Gulag card`)
+    }
+    const favoursOwed = giver.owesFavourTo.filter((id) => id === receiver.id).length
+    if (items.favours > favoursOwed) {
+      reasons.push(`${giver.name} owes ${receiver.name} ${String(favoursOwed)} favour(s), not ${String(items.favours)}`)
+    }
+  }
+  return reasons
 }
 
 // Slice creator with full typing
@@ -86,33 +137,32 @@ export const createTradeSlice: StateCreator<
   acceptTrade: (tradeId) => {
     const state = get()
     const trade = state.activeTradeOffers.find((t) => t.id === tradeId)
-    if (trade == null) return
+    if (trade == null) return { accepted: false, reason: 'This trade offer no longer exists' }
 
     const fromPlayer = state.players.find((p) => p.id === trade.fromPlayerId)
     const toPlayer = state.players.find((p) => p.id === trade.toPlayerId)
-    if ((fromPlayer == null) || (toPlayer == null)) return
+    if ((fromPlayer == null) || (toPlayer == null)) {
+      // Nobody to give it to: withdraw the offer
+      set((current) => ({
+        activeTradeOffers: current.activeTradeOffers.filter((t) => t.id !== tradeId)
+      }))
+      return { accepted: false, reason: 'A player in this trade is no longer in the game' }
+    }
 
-    // Ownership can change between proposal and acceptance (sale, liquidation,
-    // purge...). If either side no longer holds a property it put up, the
-    // offer is stale: withdraw it rather than hand over property that isn't
-    // theirs to give (#332).
-    const isHeldBy = (propertyId: string, playerId: string): boolean =>
-      state.properties.some((p) => String(p.spaceId) === propertyId && p.custodianId === playerId)
-    const staleIds = [
-      ...trade.offering.properties.filter((id) => !isHeldBy(id, fromPlayer.id)),
-      ...trade.requesting.properties.filter((id) => !isHeldBy(id, toPlayer.id))
-    ]
-    if (staleIds.length > 0) {
-      const staleNames = [...new Set(staleIds)].map((id) => getSpaceById(parseInt(id))?.name ?? 'Unknown')
+    // If the offer has gone stale since it was made, withdraw it rather than
+    // carry out part of it (#332, #351)
+    const staleReasons = findStaleReasons(trade, fromPlayer, toPlayer, state.properties)
+    if (staleReasons.length > 0) {
+      const reason = staleReasons.join('. ')
       set((current) => ({
         activeTradeOffers: current.activeTradeOffers.filter((t) => t.id !== tradeId)
       }))
       get().addLogEntry({
         type: 'system',
-        message: `Trade from ${fromPlayer.name} to ${toPlayer.name} was cancelled. No longer held by the party trading it: ${staleNames.join(', ')}`,
+        message: `Trade from ${fromPlayer.name} to ${toPlayer.name} was cancelled. ${reason}`,
         playerId: toPlayer.id
       })
-      return
+      return { accepted: false, reason }
     }
 
     // Accumulate every player/property change this trade causes so the
@@ -175,7 +225,7 @@ export const createTradeSlice: StateCreator<
       applyPropertyTransfer(propId, fromPlayer, toPlayer)
     })
 
-    if (trade.offering.gulagCards > 0 && fromPlayer.hasFreeFromGulagCard) {
+    if (trade.offering.gulagCards > 0) {
       applyPlayerUpdate(fromPlayer.id, { hasFreeFromGulagCard: false })
       applyPlayerUpdate(toPlayer.id, { hasFreeFromGulagCard: true })
     }
@@ -191,7 +241,7 @@ export const createTradeSlice: StateCreator<
       applyPropertyTransfer(propId, toPlayer, fromPlayer)
     })
 
-    if (trade.requesting.gulagCards > 0 && toPlayer.hasFreeFromGulagCard) {
+    if (trade.requesting.gulagCards > 0) {
       applyPlayerUpdate(toPlayer.id, { hasFreeFromGulagCard: false })
       applyPlayerUpdate(fromPlayer.id, { hasFreeFromGulagCard: true })
     }
@@ -219,6 +269,7 @@ export const createTradeSlice: StateCreator<
       message: `${toPlayer.name} accepted trade from ${fromPlayer.name}`,
       playerId: toPlayer.id
     })
+    return { accepted: true }
   },
 
   rejectTrade: (tradeId) => {

@@ -92,9 +92,26 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
     }
   };
 
+  // What you request, and the favours you can offer, depend on the partner:
+  // start them afresh when the partner changes (#352)
+  const handlePartnerChange = (partnerId: string) => {
+    setSelectedPartnerId(partnerId);
+    setOfferingFavours(0);
+    setRequestingRubles(0);
+    setRequestingProperties([]);
+    setRequestingGulagCards(0);
+    setRequestingFavours(0);
+  };
+
   const handlePropose = () => {
-    if (!selectedPartnerId) {
+    if (!partner) {
       alert('Please select a player to trade with!');
+      return;
+    }
+
+    // The partner may have been jailed or eliminated while the modal was open
+    if (!eligiblePartners.some((p) => p.id === partner.id)) {
+      alert(`${partner.name} can no longer trade!`);
       return;
     }
 
@@ -111,6 +128,33 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
 
     if (offeringFavours > proposerFavoursOwed) {
       alert(`You only owe ${String(proposerFavoursOwed)} favour(s) to this player!`);
+      return;
+    }
+
+    // Validate requesting, as for offering (#352)
+    if (requestingRubles > partner.rubles) {
+      alert(`${partner.name} only has ₽${String(partner.rubles)}!`);
+      return;
+    }
+
+    if (requestingGulagCards > (partner.hasFreeFromGulagCard ? 1 : 0)) {
+      alert(`${partner.name} does not have a Gulag card!`);
+      return;
+    }
+
+    if (requestingFavours > partnerFavoursOwed) {
+      alert(`${partner.name} only owes you ${String(partnerFavoursOwed)} favour(s)!`);
+      return;
+    }
+
+    // A player can hold only one Gulag card, so a second would be lost
+    if (offeringGulagCards > 0 && partner.hasFreeFromGulagCard) {
+      alert(`${partner.name} already holds a Gulag card!`);
+      return;
+    }
+
+    if (requestingGulagCards > 0 && proposer.hasFreeFromGulagCard) {
+      alert('You already hold a Gulag card!');
       return;
     }
 
@@ -145,7 +189,11 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
 
   const handleAccept = () => {
     if (!tradeOffer) return;
-    acceptTrade(tradeOffer.id);
+    const result = acceptTrade(tradeOffer.id);
+    // Tell the table when an offer has gone stale, not only the game log (#351)
+    if (!result.accepted) {
+      alert(`The trade was cancelled. ${result.reason}.`);
+    }
     onClose();
   };
 
@@ -274,7 +322,7 @@ export function TradeModal({ mode, proposerId, tradeOfferId, onClose }: TradeMod
             <select
               className={styles.partnerSelect}
               value={selectedPartnerId}
-              onChange={(e) => { setSelectedPartnerId(e.target.value); }}
+              onChange={(e) => { handlePartnerChange(e.target.value); }}
             >
               <option value="">Select player...</option>
               {eligiblePartners.map((p) => (

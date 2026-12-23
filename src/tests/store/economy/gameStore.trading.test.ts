@@ -414,7 +414,7 @@ describe('gameStore - Trading System', () => {
         expect(owedBy(player1Id)).toEqual([player3Id, player2Id])
       })
 
-      it('releases only the favours actually owed when the trade offers more', () => {
+      it('cancels a trade that offers more favours than are still owed, releasing none (#351)', () => {
         const { player1Id, player2Id, player3Id } = setUpThreePlayers()
         useGameStore.getState().updatePlayer(player1Id, {
           owesFavourTo: [player3Id, player2Id]
@@ -426,7 +426,8 @@ describe('gameStore - Trading System', () => {
         })
         acceptOnlyTrade()
 
-        expect(owedBy(player1Id)).toEqual([player3Id])
+        expect(owedBy(player1Id)).toEqual([player3Id, player2Id])
+        expect(useGameStore.getState().activeTradeOffers).toEqual([])
       })
     })
 
@@ -590,7 +591,7 @@ describe('gameStore - Trading System', () => {
       expect(gameLog[gameLog.length - 1].message).toContain('Player 2 accepted trade from Player 1')
     })
 
-    it('should do nothing if fromPlayer does not exist', () => {
+    it('withdraws the offer without a log entry if fromPlayer does not exist', () => {
       const { initializePlayers, proposeTrade, acceptTrade } = useGameStore.getState()
 
       initializePlayers([
@@ -618,8 +619,8 @@ describe('gameStore - Trading System', () => {
       const initialLogLength = useGameStore.getState().gameLog.length
       acceptTrade(tradeId)
 
-      // Trade should not be removed
-      expect(useGameStore.getState().activeTradeOffers).toHaveLength(1)
+      // Nobody to give it to, so the offer is withdrawn
+      expect(useGameStore.getState().activeTradeOffers).toHaveLength(0)
       // No log entry should be added
       expect(useGameStore.getState().gameLog.length).toBe(initialLogLength)
     })
