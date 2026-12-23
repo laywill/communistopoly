@@ -80,6 +80,11 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
   const totalAvailable = getTotalAvailableFunds();
 
+  // The debtor's balance as the store now holds it, after a write this render
+  // has not seen yet (the fallback is this render's estimate)
+  const rublesInStore = (estimate: number): number =>
+    useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? estimate;
+
   const handleSellImprovement = (spaceId: number) => {
     const property = properties.find((p) => p.spaceId === spaceId);
     if (!property || property.collectivizationLevel === 0) return;
@@ -110,7 +115,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
     // Read the balance back from the store rather than this render's snapshot:
     // a Bread Loaf's wealth cap may have sent part of the sale to the State
     const rublesAfterSale =
-      useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? player.rubles + sellValue;
+      rublesInStore(player.rubles + sellValue);
 
     // Check if debt is now paid
     if (rublesAfterSale >= remainingDebt) {
@@ -132,7 +137,7 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
     // Read the balance back from the store rather than this render's snapshot
     const rublesAfterMortgage =
-      useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? player.rubles + mortgageValue;
+      rublesInStore(player.rubles + mortgageValue);
 
     // Check if debt is now paid
     if (rublesAfterMortgage >= remainingDebt) {
