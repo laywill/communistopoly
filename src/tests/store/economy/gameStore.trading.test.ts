@@ -413,6 +413,21 @@ describe('gameStore - Trading System', () => {
 
         expect(owedBy(player1Id)).toEqual([player3Id, player2Id])
       })
+
+      it('releases only the favours actually owed when the trade offers more', () => {
+        const { player1Id, player2Id, player3Id } = setUpThreePlayers()
+        useGameStore.getState().updatePlayer(player1Id, {
+          owesFavourTo: [player3Id, player2Id]
+        })
+
+        useGameStore.getState().proposeTrade(player1Id, player2Id, {
+          offering: { rubles: 0, properties: [], gulagCards: 0, favours: 3 },
+          requesting: { rubles: 0, properties: [], gulagCards: 0, favours: 0 }
+        })
+        acceptOnlyTrade()
+
+        expect(owedBy(player1Id)).toEqual([player3Id])
+      })
     })
 
     it('should handle complex trade with multiple items', () => {
