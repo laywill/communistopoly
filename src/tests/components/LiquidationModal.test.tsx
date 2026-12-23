@@ -225,8 +225,29 @@ describe('LiquidationModal', () => {
       expect(playerById(debtorId).debt).toBeNull();
     });
 
+    it('pays for a sold improvement out of the State treasury (#335)', () => {
+      useGameStore.setState({ stateTreasury: 500 });
+      give(KOLYMA, { level: 2 });
+      renderModal(200);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sell 1 Level (₽50)' }));
+
+      expect(playerById(debtorId).rubles).toBe(60);
+      expect(useGameStore.getState().stateTreasury).toBe(450);
+    });
+
+    it('pays for a mortgage out of the State treasury (#335)', () => {
+      useGameStore.setState({ stateTreasury: 500 });
+      give(VORKUTA);
+      renderModal(200);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Mortgage (₽30)' }));
+
+      expect(useGameStore.getState().stateTreasury).toBe(470);
+    });
+
     it('pays the debt automatically once selling the palace raises enough', () => {
-      const treasuryBefore = useGameStore.getState().stateTreasury;
+      useGameStore.setState({ stateTreasury: 500 });
       give(SUNRISE, { level: 5 });
       renderModal(100, 'state');
 
@@ -234,7 +255,8 @@ describe('LiquidationModal', () => {
 
       expect(propertyAt(SUNRISE).collectivizationLevel).toBe(4);
       expect(playerById(debtorId).rubles).toBe(10);
-      expect(useGameStore.getState().stateTreasury).toBe(treasuryBefore + 100);
+      // The State pays ₽100 for the palace, then receives the ₽100 debt
+      expect(useGameStore.getState().stateTreasury).toBe(500);
       expect(logged('Ann sold improvements on Kolkhoz Sunrise for ₽100')).toBe(true);
       expect(useGameStore.getState().pendingAction).toBeNull();
       expect(useGameStore.getState().turnPhase).toBe('post-turn');

@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { getSpaceById } from '../../data/spaces';
 import { COLLECTIVIZATION_LEVELS } from '../../data/properties';
+import { MORTGAGE_VALUE_RATIO } from '../../store/constants';
 import styles from './Modal.module.css';
 
 interface LiquidationModalProps {
@@ -35,7 +36,6 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
   const player = players.find((p) => p.id === playerId);
   const [remainingDebt] = useState(amountOwed);
-  const [liquidatedValue, setLiquidatedValue] = useState(0);
 
   if (!player) return null;
 
@@ -55,10 +55,10 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
     return collectivizationLevel * 50;
   };
 
-  // Calculate mortgage value (50% of base cost)
+  // Mortgage value: the same sum mortgageProperty pays out (#350)
   const getMortgageValue = (spaceId: number): number => {
     const space = getSpaceById(spaceId);
-    return space?.baseCost ? Math.floor(space.baseCost * 0.5) : 0;
+    return Math.floor((space?.baseCost ?? 0) * MORTGAGE_VALUE_RATIO);
   };
 
   // Get total available funds through liquidation
@@ -95,12 +95,11 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
     // Update property level
     updateCollectivizationLevel(spaceId, newLevel);
 
-    // Add funds to player
+    // The State buys the improvement back (#335)
     updatePlayer(playerId, {
       rubles: player.rubles + sellValue,
     });
-
-    setLiquidatedValue(liquidatedValue + sellValue);
+    adjustTreasury(-sellValue);
 
     addLogEntry({
       type: 'property',
@@ -125,8 +124,6 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
 
     // mortgageProperty credits the mortgage value and logs the mortgage itself
     mortgageProperty(spaceId);
-
-    setLiquidatedValue(liquidatedValue + mortgageValue);
 
     // Read the balance back from the store rather than this render's snapshot
     const rublesAfterMortgage =

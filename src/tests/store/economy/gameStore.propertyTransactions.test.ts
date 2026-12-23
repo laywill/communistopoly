@@ -569,6 +569,91 @@ describe('gameStore - Property Transactions', () => {
     })
   })
 
+  describe('mortgage guards and the State treasury (#335, #349)', () => {
+    // Space 3 is Camp Kolyma: base cost ₽60, mortgage value ₽30, unmortgage cost ₽36
+    let playerId = ''
+
+    const setUp = (property: Partial<Property> = {}, treasury = 1000) => {
+      const { initializePlayers, initializeProperties, setPropertyCustodian } = useGameStore.getState()
+      initializePlayers([{ name: 'Player 1', piece: 'sickle', isStalin: false }])
+      initializeProperties()
+      playerId = useGameStore.getState().players[0].id
+      setPropertyCustodian(3, playerId)
+      useGameStore.setState({
+        stateTreasury: treasury,
+        properties: useGameStore.getState().properties.map(p =>
+          p.spaceId === 3 ? { ...p, ...property } : p
+        )
+      })
+    }
+
+    const rubles = () => useGameStore.getState().players[0].rubles
+    const kolyma = () => useGameStore.getState().properties.find(p => p.spaceId === 3)
+
+    it('pays the mortgage out of the State treasury', () => {
+      setUp()
+      const before = rubles()
+
+      useGameStore.getState().mortgageProperty(3)
+
+      expect(rubles()).toBe(before + 30)
+      expect(useGameStore.getState().stateTreasury).toBe(970)
+    })
+
+    it('still pays the player in full when the treasury cannot cover it, flooring the treasury at zero', () => {
+      setUp({}, 10)
+      const before = rubles()
+
+      useGameStore.getState().mortgageProperty(3)
+
+      expect(rubles()).toBe(before + 30)
+      expect(useGameStore.getState().stateTreasury).toBe(0)
+    })
+
+    it('pays unmortgaging costs into the State treasury', () => {
+      setUp({ mortgaged: true })
+      const before = rubles()
+
+      useGameStore.getState().unmortgageProperty(3, playerId)
+
+      expect(rubles()).toBe(before - 36)
+      expect(useGameStore.getState().stateTreasury).toBe(1036)
+    })
+
+    it('refuses to mortgage a property with improvements', () => {
+      setUp({ collectivizationLevel: 1 })
+      const before = rubles()
+
+      useGameStore.getState().mortgageProperty(3)
+
+      expect(kolyma()?.mortgaged).toBe(false)
+      expect(rubles()).toBe(before)
+      expect(useGameStore.getState().stateTreasury).toBe(1000)
+      expect(useGameStore.getState().gameLog.some(e => e.message.includes('mortgaged'))).toBe(false)
+    })
+
+    it('refuses to mortgage a property that is already mortgaged', () => {
+      setUp({ mortgaged: true })
+      const before = rubles()
+
+      useGameStore.getState().mortgageProperty(3)
+
+      expect(rubles()).toBe(before)
+      expect(useGameStore.getState().stateTreasury).toBe(1000)
+    })
+
+    it('does not charge for unmortgaging a property that is not mortgaged', () => {
+      setUp()
+      const before = rubles()
+
+      useGameStore.getState().unmortgageProperty(3, playerId)
+
+      expect(rubles()).toBe(before)
+      expect(useGameStore.getState().stateTreasury).toBe(1000)
+      expect(useGameStore.getState().gameLog.some(e => e.message.includes('unmortgaged'))).toBe(false)
+    })
+  })
+
   describe('transferProperty', () => {
     it('should update property custodianId to new owner', () => {
       const { initializePlayers, initializeProperties, setPropertyCustodian, transferProperty } = useGameStore.getState()
