@@ -20,6 +20,7 @@ export interface DirectiveEffect {
   type: DirectiveEffectType
   // Move effects
   destination?: number // Board position (0-39)
+  doNotPassStoy?: boolean // Go directly to `destination`: no lap and no STOY travel tax
   spaces?: number // Relative movement (positive = forward, negative = backward)
 
   // Money effects
@@ -48,14 +49,14 @@ export const PARTY_DIRECTIVE_CARDS: DirectiveCard[] = [
   {
     id: 'pd-1',
     title: 'ADVANCE TO STOY',
-    description: 'Report to checkpoint immediately. Pay travel tax if you pass.',
+    description: 'Report to checkpoint immediately.',
     effect: { type: 'move', destination: 0 }
   },
   {
     id: 'pd-2',
     title: 'LABOUR REASSIGNMENT',
     description: 'You are needed at Camp Vorkuta. Go directly, do not pass STOY.',
-    effect: { type: 'move', destination: 1 }
+    effect: { type: 'move', destination: 1, doNotPassStoy: true }
   },
   {
     id: 'pd-3',
@@ -152,7 +153,7 @@ export const PARTY_DIRECTIVE_CARDS: DirectiveCard[] = [
   {
     id: 'pd-18',
     title: 'ADVANCE TO KREMLIN COMPLEX',
-    description: 'Advance to Stalin\'s Private Office. If you pass STOY, collect ₽200.',
+    description: 'Advance to Stalin\'s Private Office.',
     effect: { type: 'move', destination: 39 }
   },
   {

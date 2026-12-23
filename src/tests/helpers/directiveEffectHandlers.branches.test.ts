@@ -124,6 +124,37 @@ describe('applyDirectiveEffectHandler - branch coverage', () => {
     expect(state.turnPhase).toBe('post-turn')
   })
 
+  it('logs a direct "do not pass STOY" move between off-board positions as Unknown', () => {
+    patchPlayer('player-0', { position: 99 })
+
+    apply({ type: 'move', destination: 98, doNotPassStoy: true }, 'player-0')
+
+    expect(useGameStore.getState().gameLog.some(
+      e => e.type === 'movement' && e.message === 'Ivan moved from Unknown to Unknown'
+    )).toBe(true)
+  })
+
+  it.each<[string, DirectiveEffect]>([
+    ['collectFromAll', { type: 'collectFromAll', amount: 50 }],
+    ['payToAll', { type: 'payToAll', amount: 50 }]
+  ])('%s changes nothing when the players have vanished by the time the payment commits', (_label, effect) => {
+    const updates: unknown[] = []
+
+    applyDirectiveEffectHandler(
+      effect,
+      'player-0',
+      () => useGameStore.getState(),
+      (partial) => {
+        if (typeof partial === 'function') {
+          updates.push(partial({ ...useGameStore.getState(), players: [] }))
+        }
+      }
+    )
+
+    expect(updates.length).toBeGreaterThan(0)
+    expect(updates.every(u => JSON.stringify(u) === '{}')).toBe(true)
+  })
+
   it('logs a custom effect that declares no handler', () => {
     apply({ type: 'custom' }, 'player-1')
 
