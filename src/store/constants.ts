@@ -22,7 +22,8 @@ export const PILFER_AMOUNT = 100
 export const PILFER_DICE_THRESHOLD = 4
 export const GULAG_ESCAPE_COST = 500
 export const MORTGAGE_VALUE_RATIO = 0.5
-export const UNMORTGAGE_COST_RATIO = 0.6
+/** Interest the State charges to unmortgage, as a percentage of the mortgage value (rules: 110% to pay back) */
+export const MORTGAGE_INTEREST_PERCENT = 10
 
 // ── Piece Abilities ───────────────────────────────────────────────────────────
 export const BREAD_LOAF_WEALTH_CAP = 1000

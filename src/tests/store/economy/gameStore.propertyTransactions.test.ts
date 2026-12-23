@@ -419,7 +419,7 @@ describe('gameStore - Property Transactions', () => {
   })
 
   describe('unmortgageProperty', () => {
-    it('should deduct 60% of property base cost from player', () => {
+    it('should deduct 110% of the mortgage value from player', () => {
       const { initializePlayers, initializeProperties, setPropertyCustodian, unmortgageProperty } = useGameStore.getState()
 
       initializePlayers([
@@ -442,7 +442,7 @@ describe('gameStore - Property Transactions', () => {
       unmortgageProperty(3, player1.id)
 
       const updatedPlayer = useGameStore.getState().players.find(p => p.id === player1.id)
-      expect(updatedPlayer?.rubles).toBe(initialRubles - 36) // 60% of 60 = 36
+      expect(updatedPlayer?.rubles).toBe(initialRubles - 33) // ₽30 mortgage value + ₽3 interest
     })
 
     it('should mark property as unmortgaged', () => {
@@ -516,7 +516,7 @@ describe('gameStore - Property Transactions', () => {
         )
       })
 
-      // Set player rubles to 30, less than unmortgage cost of 36
+      // Set player rubles to 30, less than unmortgage cost of 33
       updatePlayer(player1.id, { rubles: 30 })
 
       unmortgageProperty(3, player1.id)
@@ -570,7 +570,7 @@ describe('gameStore - Property Transactions', () => {
   })
 
   describe('mortgage guards and the State treasury (#335, #349)', () => {
-    // Space 3 is Camp Kolyma: base cost ₽60, mortgage value ₽30, unmortgage cost ₽36
+    // Space 3 is Camp Kolyma: base cost ₽60, mortgage value ₽30, unmortgage cost ₽33 (110% of the mortgage value)
     let playerId = ''
 
     const setUp = (property: Partial<Property> = {}, treasury = 1000) => {
@@ -616,8 +616,25 @@ describe('gameStore - Property Transactions', () => {
 
       useGameStore.getState().unmortgageProperty(3, playerId)
 
-      expect(rubles()).toBe(before - 36)
-      expect(useGameStore.getState().stateTreasury).toBe(1036)
+      expect(rubles()).toBe(before - 33)
+      expect(useGameStore.getState().stateTreasury).toBe(1033)
+    })
+
+    it('charges 110% of the mortgage value to unmortgage, as in the rules example (#357)', () => {
+      // Rules: "A property worth 200₽ mortgages for 100₽. To unmortgage costs 110₽"
+      const { initializePlayers, initializeProperties, setPropertyCustodian } = useGameStore.getState()
+      initializePlayers([{ name: 'Player 1', piece: 'sickle', isStalin: false }])
+      initializeProperties()
+      const id = useGameStore.getState().players[0].id
+      setPropertyCustodian(5, id) // Moscow Station, base cost ₽200
+      useGameStore.setState({ stateTreasury: 1000 })
+
+      useGameStore.getState().mortgageProperty(5)
+      const afterMortgage = rubles()
+      useGameStore.getState().unmortgageProperty(5, id)
+
+      expect(afterMortgage - rubles()).toBe(110)
+      expect(useGameStore.getState().stateTreasury).toBe(1000 - 100 + 110)
     })
 
     it('refuses to mortgage a property with improvements', () => {
