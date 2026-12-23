@@ -256,7 +256,7 @@ describe('Piece Abilities', () => {
         expect(updatedSicklePlayer.hasUsedSickleHarvest).toBe(true)
       })
 
-      it('should harvest from the State (no custodian)', () => {
+      it('should refuse to harvest from the State, keeping the ability unused (#339)', () => {
         const { initializePlayers, setPropertyCustodian, sickleHarvest } = useGameStore.getState()
 
         initializePlayers([
@@ -273,12 +273,12 @@ describe('Piece Abilities', () => {
 
         const updatedState = useGameStore.getState()
         const property = updatedState.properties.find(p => p.spaceId === 1)
-        expect(property?.custodianId).toBe(sicklePlayerId)
-
-        const harvestLog = updatedState.gameLog.find(log =>
-          log.message.includes('harvested') && log.message.includes('the State')
-        )
-        expect(harvestLog).toBeDefined()
+        expect(property?.custodianId).toBeNull()
+        expect(updatedState.players[0].properties).toEqual([])
+        expect(updatedState.players[0].hasUsedSickleHarvest).toBe(false)
+        expect(updatedState.gameLog.some(log =>
+          log.message === "Cannot harvest Camp Vorkuta - the Sickle may only harvest another comrade's property!"
+        )).toBe(true)
       })
 
       it('should not harvest property worth ₽150 or more', () => {
@@ -443,21 +443,6 @@ describe('Piece Abilities', () => {
         expect(value).toBeGreaterThan(0)
         expect(calculateTotalWealth(sicklePlayer, after.properties)).toBe(sickleWealthBefore + value)
         expect(calculateTotalWealth(targetPlayer, after.properties)).toBe(targetWealthBefore - value)
-      })
-
-      it('should add a State-owned property to the Sickle player\'s properties list', () => {
-        const { initializePlayers, setPropertyCustodian, sickleHarvest } = useGameStore.getState()
-
-        initializePlayers([
-          { name: 'Sickle Player', piece: 'sickle', isStalin: false }
-        ])
-
-        const sicklePlayerId = useGameStore.getState().players[0].id
-        setPropertyCustodian(1, null)
-
-        sickleHarvest(sicklePlayerId, 1)
-
-        expect(useGameStore.getState().players[0].properties).toEqual(['1'])
       })
 
       it('should count the harvested property towards the timeout winner', () => {

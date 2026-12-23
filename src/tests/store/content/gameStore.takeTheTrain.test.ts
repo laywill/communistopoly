@@ -220,6 +220,34 @@ describe('gameStore - Take The Train Party Directive', () => {
       expect(updatedPlayer?.position).toBe(5)
     })
 
+    it('should count a lap and reset the Tank requisition when passing STOY (#353)', () => {
+      const { applyDirectiveEffect, updatePlayer } = useGameStore.getState()
+      const player = useGameStore.getState().players[0]
+      updatePlayer(player.id, { position: 36, lapsCompleted: 2, tankRequisitionUsedThisLap: true })
+
+      applyDirectiveEffect(takeTheTrainCard, player.id)
+
+      const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
+      expect(updatedPlayer?.position).toBe(5)
+      expect(updatedPlayer?.lapsCompleted).toBe(3)
+      expect(updatedPlayer?.tankRequisitionUsedThisLap).toBe(false)
+    })
+
+    it('should not count a lap when the railway is ahead without passing STOY (#353)', () => {
+      const { applyDirectiveEffect, updatePlayer } = useGameStore.getState()
+      const player = useGameStore.getState().players[0]
+      updatePlayer(player.id, { position: 12, lapsCompleted: 2, tankRequisitionUsedThisLap: true })
+      const initialRubles = useGameStore.getState().players[0].rubles
+
+      applyDirectiveEffect(takeTheTrainCard, player.id)
+
+      const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
+      expect(updatedPlayer?.position).toBe(15)
+      expect(updatedPlayer?.lapsCompleted).toBe(2)
+      expect(updatedPlayer?.tankRequisitionUsedThisLap).toBe(true)
+      expect(updatedPlayer?.rubles).toBe(initialRubles)
+    })
+
     it('should add log entry about moving to railway', () => {
       const { applyDirectiveEffect, updatePlayer } = useGameStore.getState()
       const player = useGameStore.getState().players[0]
@@ -233,7 +261,10 @@ describe('gameStore - Take The Train Party Directive', () => {
       const logs = useGameStore.getState().gameLog
       // Should have log entry about drawing card
       expect(logs.length).toBeGreaterThan(initialLogLength)
-      expect(logs[logs.length - 1].message).toContain('ADVANCE TO NEAREST RAILWAY')
+      const newLogs = logs.slice(initialLogLength).map(log => log.message)
+      expect(newLogs.some(message => message.includes('ADVANCE TO NEAREST RAILWAY'))).toBe(true)
+      // movePlayer logs the move itself (#353)
+      expect(newLogs.some(message => message.startsWith('Player 1 moved from'))).toBe(true)
     })
   })
 })

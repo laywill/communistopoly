@@ -3,11 +3,22 @@
 
 import { StateCreator } from 'zustand'
 import type { GameStore } from '../types/storeTypes'
-import type { GreatPurge, FiveYearPlan, HeroOfSovietUnion } from '../../types/game'
+import type { GreatPurge, FiveYearPlan, HeroOfSovietUnion, Player } from '../../types/game'
 
 // Constants
 const HERO_DURATION_ROUNDS = 3
 const FIVE_YEAR_PLAN_BONUS = 100
+
+/**
+ * In the rules all players point at a player when the purge is declared. Stalin
+ * declares the purge rather than taking part, and eliminated players are out
+ * of the game, so neither may vote or be voted for.
+ */
+const isValidPurgeVote = (players: Player[], voterId: string, targetId: string): boolean => {
+  const isParticipant = (id: string): boolean =>
+    players.some((p) => p.id === id && !p.isEliminated && !p.isStalin)
+  return isParticipant(voterId) && isParticipant(targetId)
+}
 
 // Slice state interface
 export interface SpecialDecreesSliceState {
@@ -85,6 +96,8 @@ export const createSpecialDecreesSlice: StateCreator<
   voteInGreatPurge: (voterId, targetId) => {
     const state = get()
     if (!state.activeGreatPurge?.isActive) return
+    // Only comrades still in the game point, and only at another such comrade (#346)
+    if (!isValidPurgeVote(state.players, voterId, targetId)) return
 
     set({
       activeGreatPurge: {
@@ -110,9 +123,11 @@ export const createSpecialDecreesSlice: StateCreator<
     const state = get()
     if (state.activeGreatPurge == null) return
 
-    // Count votes
+    // Count votes. Recheck each one: a voter or target may have been
+    // eliminated since voting, and neither may count (#346)
     const voteCounts: Record<string, number> = {}
-    Object.values(state.activeGreatPurge.votes).forEach(targetId => {
+    Object.entries(state.activeGreatPurge.votes).forEach(([voterId, targetId]) => {
+      if (!isValidPurgeVote(state.players, voterId, targetId)) return
       voteCounts[targetId] = (voteCounts[targetId] ?? 0) + 1
     })
 
@@ -148,7 +163,7 @@ export const createSpecialDecreesSlice: StateCreator<
       .filter(p => !p.inGulag && get().players.find(fresh => fresh.id === p.id)?.inGulag === true)
       .map(p => p.name)
 
-    const targetNames = namedTargets.map(p => p.name).join(' and ') || 'Unknown'
+    const targetNames = namedTargets.map(p => p.name).join(' and ')
     const votesText = `received the most votes (${String(maxVotes)})`
     const sentVerb = sentNames.length === 1 ? 'has' : 'have'
     let message: string

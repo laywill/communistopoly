@@ -392,6 +392,66 @@ describe('gameStore - Great Purge', () => {
       })
     })
 
+    describe('eliminated players and Stalin take no part (#346)', () => {
+      const eliminate = (id: string): void => {
+        useGameStore.setState(state => ({
+          players: state.players.map(p => p.id === id ? { ...p, isEliminated: true } : p)
+        }))
+      }
+
+      it('ignores a vote cast by an eliminated player', () => {
+        const { players } = useGameStore.getState()
+        eliminate(players[3].id)
+
+        useGameStore.getState().voteInGreatPurge(players[3].id, players[0].id)
+
+        expect(useGameStore.getState().activeGreatPurge?.votes).toEqual({})
+      })
+
+      it('ignores a vote for an eliminated player', () => {
+        const { players } = useGameStore.getState()
+        eliminate(players[3].id)
+
+        useGameStore.getState().voteInGreatPurge(players[0].id, players[3].id)
+
+        expect(useGameStore.getState().activeGreatPurge?.votes).toEqual({})
+      })
+
+      it('ignores votes from and for Stalin', () => {
+        useGameStore.getState().resetGame()
+        useGameStore.getState().initializePlayers([
+          { name: 'Stalin', piece: null, isStalin: true },
+          { name: 'Ann', piece: 'hammer', isStalin: false }
+        ])
+        useGameStore.getState().initiateGreatPurge()
+
+        useGameStore.getState().voteInGreatPurge('player-0', 'player-1')
+        useGameStore.getState().voteInGreatPurge('player-1', 'player-0')
+
+        expect(useGameStore.getState().activeGreatPurge?.votes).toEqual({})
+      })
+
+      it('neither counts nor jails players eliminated after the votes were cast', () => {
+        const { players, voteInGreatPurge } = useGameStore.getState()
+        // Player 4 gets the most votes, then is eliminated; Player 3's vote
+        // comes from a player who is then eliminated too
+        voteInGreatPurge(players[0].id, players[3].id)
+        voteInGreatPurge(players[1].id, players[3].id)
+        voteInGreatPurge(players[2].id, players[1].id)
+        voteInGreatPurge(players[3].id, players[1].id)
+        eliminate(players[3].id)
+
+        useGameStore.getState().resolveGreatPurge()
+
+        const state = useGameStore.getState()
+        expect(state.players[3].inGulag).toBe(false)
+        expect(state.players[3].rank).toBe(players[3].rank)
+        expect(state.players[1].inGulag).toBe(true)
+        expect(state.gameLog.some(log =>
+          log.message === 'The Great Purge is complete. Player 2 received the most votes (1) and has been sent to the Gulag!'
+        )).toBe(true)
+      })
+    })
   })
 
   describe('Great Purge - Integration', () => {

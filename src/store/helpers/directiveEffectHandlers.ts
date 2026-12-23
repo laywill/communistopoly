@@ -32,14 +32,9 @@ function handleAdvanceToNearestRailway(player: Player, playerId: string, get: ()
     }
   }
 
-  // Move player to railway
-  const oldPosition = player.position
-  get().updatePlayer(playerId, { position: nearestRailway })
-
-  // Only give STOY bonus if we actually wrapped around
-  if (oldPosition > nearestRailway) {
-    get().handleStoyPassing(playerId)
-  }
+  // Move forward through movePlayer, which counts a lap, resets the Tank's
+  // requisition and charges STOY travel tax when the move passes STOY (#353)
+  get().movePlayer(playerId, (nearestRailway - currentPosition + BOARD_SIZE) % BOARD_SIZE)
 
   // Check railway property ownership
   const railwayProperty = state.properties.find(p => p.spaceId === nearestRailway)
