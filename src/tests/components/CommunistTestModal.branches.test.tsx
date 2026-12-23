@@ -145,16 +145,48 @@ describe('CommunistTestModal - question and result branches', () => {
     expect(getPlayer(annId).consecutiveFailedTests).toBe(1)
   })
 
-  it('still shows the penalty when the player already has a run of failures', () => {
-    // Only the penalty is asserted. When the demotion happens, and when its
-    // notice shows, both disagree with the rules today (#329).
-    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 2, rank: 'partyMember' })
+  it('shows no demotion notice on a first failure', () => {
+    useGameStore.getState().updatePlayer(annId, { rank: 'partyMember' })
     render(<CommunistTestModal question={HARD} testedPlayerId={annId} onClose={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
 
     expect(screen.getByText(/pays penalty/)).toHaveTextContent('Ann pays penalty ₽100')
+    expect(screen.queryByText(/Demoted one rank/)).not.toBeInTheDocument()
+    expect(getPlayer(annId).rank).toBe('partyMember')
+  })
+
+  it('shows the demotion notice on the second failure in a row, when the store demotes', () => {
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'partyMember' })
+    render(<CommunistTestModal question={HARD} testedPlayerId={annId} onClose={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    expect(screen.getByText(/pays penalty/)).toHaveTextContent('Ann pays penalty ₽100')
+    expect(screen.getByText('⚠ Demoted one rank (2 consecutive failures)')).toBeInTheDocument()
+    expect(getPlayer(annId).rank).toBe('proletariat')
     expect(getPlayer(annId).rubles).toBe(900)
+  })
+
+  it('shows the demotion notice even when the question carries no penalty', () => {
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'commissar' })
+    render(<CommunistTestModal question={EASY} testedPlayerId={annId} onClose={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    expect(screen.queryByText(/pays penalty/)).not.toBeInTheDocument()
+    expect(screen.getByText('⚠ Demoted one rank (2 consecutive failures)')).toBeInTheDocument()
+    expect(getPlayer(annId).rank).toBe('partyMember')
+  })
+
+  it('shows no demotion notice when a Proletariat has no rank to lose', () => {
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'proletariat' })
+    render(<CommunistTestModal question={HARD} testedPlayerId={annId} onClose={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    expect(screen.queryByText(/Demoted one rank/)).not.toBeInTheDocument()
+    expect(getPlayer(annId).consecutiveFailedTests).toBe(0)
   })
 
   it('shows no penalty block for a wrong answer to a question without a penalty', () => {
@@ -239,6 +271,18 @@ describe('CommunistTestModal - trick question judgement screen', () => {
     expect(screen.getByText('TEST RESULT')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '✓ CORRECT' })).toBeInTheDocument()
     expect(useGameStore.getState().turnPhase).toBe('post-turn')
+  })
+
+  it('shows the demotion notice when Stalin punishes a second failure in a row', () => {
+    useGameStore.getState().updatePlayer(annId, { consecutiveFailedTests: 1, rank: 'partyMember' })
+    render(<CommunistTestModal question={TRICK} testedPlayerId={annId} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: '✗ INCORRECT' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /PUNISH/ }))
+
+    expect(screen.getByRole('heading', { name: '✗ INCORRECT' })).toBeInTheDocument()
+    expect(screen.getByText('⚠ Demoted one rank (2 consecutive failures)')).toBeInTheDocument()
+    expect(getPlayer(annId).rank).toBe('proletariat')
   })
 })
 

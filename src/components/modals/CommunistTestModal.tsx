@@ -19,6 +19,9 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
 
   const [phase, setPhase] = useState<'question' | 'result'>('question')
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null)
+  // Taken from the store's answer outcome: by the time the result shows, the
+  // failure counter has already been updated (or reset), so it can't tell us.
+  const [demoted, setDemoted] = useState(false)
 
   const testedPlayer = players.find((p) => p.id === testedPlayerId)
   const stalin = players.find((p) => p.id === stalinPlayerId)
@@ -37,14 +40,16 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
     if (question.difficulty === 'trick') return
 
     setIsCorrect(correct)
-    answerCommunistTest(question, correct ? question.answer : 'wrong', stalinPlayerId ?? '')
+    const outcome = answerCommunistTest(question, correct ? question.answer : 'wrong', stalinPlayerId ?? '')
+    setDemoted(outcome.demoted)
   }
 
   const handleStalinDecision = (decision: 'reward' | 'punish' | 'neutral') => {
     // For trick questions, Stalin decides the outcome
     const fakeCorrect = decision === 'reward'
     setIsCorrect(fakeCorrect)
-    answerCommunistTest(question, fakeCorrect ? question.answer : 'wrong', stalinPlayerId ?? '')
+    const outcome = answerCommunistTest(question, fakeCorrect ? question.answer : 'wrong', stalinPlayerId ?? '')
+    setDemoted(outcome.demoted)
   }
 
   const handleClose = () => {
@@ -216,10 +221,11 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
                   <p className={styles.penaltyText}>
                     {testedPlayer.name} pays penalty <strong className={styles.rubles}>₽{penalty}</strong>
                   </p>
-                  {testedPlayer.consecutiveFailedTests + 1 >= 2 && (
-                    <p className={styles.demoteText}>⚠ Demoted one rank (2 consecutive failures)</p>
-                  )}
                 </div>
+              )}
+
+              {demoted && (
+                <p className={styles.demoteText}>⚠ Demoted one rank (2 consecutive failures)</p>
               )}
 
               {testedPlayer.piece === 'redStar' && (
