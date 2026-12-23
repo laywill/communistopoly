@@ -396,6 +396,16 @@
   color: #FF9800;
 }
 
+.executionNotice {
+  padding: 12px;
+  margin: 12px 0 0;
+  background: rgb(198 40 40 / 25%);
+  border: 2px solid #C62828;
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 700;
+}
+
 .redStarWarning {
   padding: 12px;
   background: rgb(255 193 7 / 20%);

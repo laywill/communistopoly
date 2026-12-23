@@ -22,6 +22,7 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
   // Taken from the store's answer outcome: by the time the result shows, the
   // failure counter has already been updated (or reset), so it can't tell us.
   const [demoted, setDemoted] = useState(false)
+  const [executed, setExecuted] = useState(false)
 
   const testedPlayer = players.find((p) => p.id === testedPlayerId)
   const stalin = players.find((p) => p.id === stalinPlayerId)
@@ -42,6 +43,7 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
     setIsCorrect(correct)
     const outcome = answerCommunistTest(question, correct ? question.answer : 'wrong', stalinPlayerId ?? '')
     setDemoted(outcome.demoted)
+    setExecuted(outcome.executed)
   }
 
   const handleStalinDecision = (decision: 'reward' | 'punish' | 'neutral') => {
@@ -50,6 +52,7 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
     setIsCorrect(fakeCorrect)
     const outcome = answerCommunistTest(question, fakeCorrect ? question.answer : 'wrong', stalinPlayerId ?? '')
     setDemoted(outcome.demoted)
+    setExecuted(outcome.executed)
   }
 
   const handleClose = () => {
@@ -226,6 +229,12 @@ export function CommunistTestModal ({ question, testedPlayerId, onClose }: Commu
 
               {demoted && (
                 <p className={styles.demoteText}>⚠ Demoted one rank (2 consecutive failures)</p>
+              )}
+
+              {executed && (
+                <div className={styles.executionNotice} role="alert">
+                  ☠ {testedPlayer.name}&apos;s Red Star has fallen to Proletariat: executed and out of the game!
+                </div>
               )}
 
               {testedPlayer.piece === 'redStar' && (
