@@ -146,78 +146,95 @@ describe('propertySlice / tradeSlice / debt - branch coverage', () => {
       })
     }
 
-    const CANCELLED = 'Trade from Ivan to Olga was cancelled: a property in it is no longer held by the party trading it'
+    const cancelledLog = (stale: string): string =>
+      `Trade from Ivan to Olga was cancelled. No longer held by the party trading it: ${stale}`
 
-    /** Asserts the trade was withdrawn and nothing changed hands. */
-    const expectCancelled = (rublesBefore: { ivan: number, olga: number }): void => {
+    /** Asserts the trade was withdrawn, nothing changed hands and the stale properties were named. */
+    const expectCancelled = (before: Player[], stale: string): void => {
       expect(useGameStore.getState().activeTradeOffers).toEqual([])
-      expect(getPlayer('player-0').rubles).toBe(rublesBefore.ivan)
-      expect(getPlayer('player-1').rubles).toBe(rublesBefore.olga)
-      expect(lastLog()).toBe(CANCELLED)
+      expect(useGameStore.getState().players).toEqual(before)
+      expect(lastLog()).toBe(cancelledLog(stale))
     }
 
-    const rubles = (): { ivan: number, olga: number } => ({
-      ivan: getPlayer('player-0').rubles,
-      olga: getPlayer('player-1').rubles
-    })
-
     it('cancels the trade when the proposer no longer holds an offered property (#332)', () => {
-      // Property 6 was liquidated to the State after the offer was made.
+      // Kolkhoz Sunrise (6) was liquidated to the State after the offer was made.
       patchProperty(6, { custodianId: null })
       patchProperty(8, { custodianId: 'player-1' })
-      patchPlayer('player-1', { properties: ['8'] })
-      seedTrade(items({ properties: ['6'] }), items({ properties: ['8'], rubles: 50 }))
-      const before = rubles()
+      patchPlayer('player-0', { hasFreeFromGulagCard: true, owesFavourTo: ['player-1'] })
+      patchPlayer('player-1', { properties: ['8'], hasFreeFromGulagCard: true, owesFavourTo: ['player-0'] })
+      seedTrade(
+        items({ properties: ['6'], gulagCards: 1, favours: 1 }),
+        items({ properties: ['8'], rubles: 50, gulagCards: 1, favours: 1 })
+      )
+      const before = useGameStore.getState().players
 
       useGameStore.getState().acceptTrade('trade-1')
 
-      expectCancelled(before)
+      // Rubles, property lists, Gulag cards and favours are all unchanged.
+      expectCancelled(before, 'Kolkhoz Sunrise')
       expect(getProperty(6)?.custodianId).toBeNull()
       expect(getProperty(8)?.custodianId).toBe('player-1')
-      expect(getPlayer('player-0').properties).toEqual([])
-      expect(getPlayer('player-1').properties).toEqual(['8'])
     })
 
     it('cancels the trade when the partner no longer holds a requested property (#332)', () => {
       patchProperty(6, { custodianId: 'player-0' })
       patchPlayer('player-0', { properties: ['6'] })
-      // Property 8 now belongs to a third party (Stalin's seat stands in here).
-      patchProperty(8, { custodianId: 'player-2' })
-      patchPlayer('player-2', { properties: ['8'] })
+      // Kolkhoz Progress (8) has since passed to a third player, Boris.
+      useGameStore.setState(state => ({
+        players: [...state.players, { ...getPlayer('player-1'), id: 'player-3', name: 'Boris', properties: ['8'] }]
+      }))
+      patchProperty(8, { custodianId: 'player-3' })
       seedTrade(items({ properties: ['6'], rubles: 100 }), items({ properties: ['8'] }))
-      const before = rubles()
+      const before = useGameStore.getState().players
 
       useGameStore.getState().acceptTrade('trade-1')
 
-      expectCancelled(before)
+      expectCancelled(before, 'Kolkhoz Progress')
       expect(getProperty(6)?.custodianId).toBe('player-0')
-      expect(getProperty(8)?.custodianId).toBe('player-2')
-      expect(getPlayer('player-0').properties).toEqual(['6'])
-      expect(getPlayer('player-2').properties).toEqual(['8'])
+      expect(getProperty(8)?.custodianId).toBe('player-3')
     })
 
     it('cancels the trade when an offered property id has no property record', () => {
       seedTrade(items({ properties: ['99'] }), items())
-      const before = rubles()
+      const before = useGameStore.getState().players
 
       useGameStore.getState().acceptTrade('trade-1')
 
-      expectCancelled(before)
+      expectCancelled(before, 'Unknown')
       expect(getProperty(99)).toBeUndefined()
-      expect(getPlayer('player-1').properties).toEqual([])
     })
 
-    it('cancels the trade when the same property appears on both sides', () => {
+    it('cancels the trade when the same property appears on both sides, naming it once', () => {
       patchProperty(6, { custodianId: 'player-0' })
       patchPlayer('player-0', { properties: ['6'] })
       seedTrade(items({ properties: ['6'] }), items({ properties: ['6'] }))
-      const before = rubles()
+      const before = useGameStore.getState().players
 
       useGameStore.getState().acceptTrade('trade-1')
 
-      expectCancelled(before)
+      expectCancelled(before, 'Kolkhoz Sunrise')
       expect(getProperty(6)?.custodianId).toBe('player-0')
-      expect(getPlayer('player-0').properties).toEqual(['6'])
+    })
+
+    it('names every stale property on both sides', () => {
+      seedTrade(items({ properties: ['6'] }), items({ properties: ['8'] }))
+      const before = useGameStore.getState().players
+
+      useGameStore.getState().acceptTrade('trade-1')
+
+      expectCancelled(before, 'Kolkhoz Sunrise, Kolkhoz Progress')
+    })
+
+    it('transfers a property listed twice on one side only once', () => {
+      patchProperty(6, { custodianId: 'player-0' })
+      patchPlayer('player-0', { properties: ['6'] })
+      seedTrade(items({ properties: ['6', '6'] }), items())
+
+      useGameStore.getState().acceptTrade('trade-1')
+
+      expect(getProperty(6)?.custodianId).toBe('player-1')
+      expect(getPlayer('player-0').properties).toEqual([])
+      expect(getPlayer('player-1').properties).toEqual(['6'])
     })
   })
 

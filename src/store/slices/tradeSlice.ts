@@ -5,6 +5,7 @@ import { StateCreator } from 'zustand'
 import type { GameStore } from '../types/storeTypes'
 import type { TradeOffer, TradeItems, Player } from '../../types/game'
 import { BREAD_LOAF_WEALTH_CAP } from '../constants'
+import { getSpaceById } from '../../data/spaces'
 
 // Slice state interface
 export interface TradeSliceState {
@@ -84,15 +85,18 @@ export const createTradeSlice: StateCreator<
     // theirs to give (#332).
     const isHeldBy = (propertyId: string, playerId: string): boolean =>
       state.properties.some((p) => String(p.spaceId) === propertyId && p.custodianId === playerId)
-    const staleOffering = trade.offering.properties.some((id) => !isHeldBy(id, fromPlayer.id))
-    const staleRequesting = trade.requesting.properties.some((id) => !isHeldBy(id, toPlayer.id))
-    if (staleOffering || staleRequesting) {
+    const staleIds = [
+      ...trade.offering.properties.filter((id) => !isHeldBy(id, fromPlayer.id)),
+      ...trade.requesting.properties.filter((id) => !isHeldBy(id, toPlayer.id))
+    ]
+    if (staleIds.length > 0) {
+      const staleNames = [...new Set(staleIds)].map((id) => getSpaceById(parseInt(id))?.name ?? 'Unknown')
       set((current) => ({
         activeTradeOffers: current.activeTradeOffers.filter((t) => t.id !== tradeId)
       }))
       get().addLogEntry({
         type: 'system',
-        message: `Trade from ${fromPlayer.name} to ${toPlayer.name} was cancelled: a property in it is no longer held by the party trading it`,
+        message: `Trade from ${fromPlayer.name} to ${toPlayer.name} was cancelled. No longer held by the party trading it: ${staleNames.join(', ')}`,
         playerId: toPlayer.id
       })
       return
@@ -154,7 +158,7 @@ export const createTradeSlice: StateCreator<
       applyPlayerUpdate(toPlayer.id, { rubles: toPlayer.rubles + toPlayerRubleChange })
     }
 
-    trade.offering.properties.forEach((propId) => {
+    new Set(trade.offering.properties).forEach((propId) => {
       applyPropertyTransfer(propId, fromPlayer, toPlayer)
     })
 
@@ -172,7 +176,7 @@ export const createTradeSlice: StateCreator<
     }
 
     // Transfer requesting properties
-    trade.requesting.properties.forEach((propId) => {
+    new Set(trade.requesting.properties).forEach((propId) => {
       applyPropertyTransfer(propId, toPlayer, fromPlayer)
     })
 
