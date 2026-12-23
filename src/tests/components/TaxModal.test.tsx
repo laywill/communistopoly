@@ -367,7 +367,13 @@ describe('TaxModal - Bourgeois Decadence Tax', () => {
         { name: 'Ben', piece: 'tank', isStalin: false },
         { name: 'Cat', piece: 'hammer', isStalin: false },
       ]);
-      useGameStore.setState({ gamePhase: 'playing', currentPlayerIndex: 1, turnPhase: 'resolving' });
+      useGameStore.setState({
+        gamePhase: 'playing',
+        currentPlayerIndex: 1,
+        turnPhase: 'resolving',
+        // PendingActionHandler shows TaxModal only while this is set
+        pendingAction: { type: 'tax-payment', data: { spaceId: BOURGEOIS_DECADENCE, playerId: ANN } },
+      });
       store.updatePlayer(ANN, { rank });
       store.updatePlayer(BEN, { rubles: 1000 });
       store.updatePlayer(CAT, { rubles: 1000 });
@@ -384,8 +390,11 @@ describe('TaxModal - Bourgeois Decadence Tax', () => {
         "☠ Ann's Red Star has fallen to Proletariat: executed and out of the game!"
       );
       expect(screen.queryByRole('button', { name: /PAY TAX/ })).not.toBeInTheDocument();
-      // The notice stays up until the players have seen it
+      // The notice stays up until the players have seen it: the pending action
+      // that keeps PendingActionHandler showing the modal is still set
       expect(onClose).not.toHaveBeenCalled();
+      expect(useGameStore.getState().pendingAction?.type).toBe('tax-payment');
+      expect(useGameStore.getState().turnPhase).toBe('resolving');
 
       fireEvent.click(screen.getByRole('button', { name: 'CONTINUE' }));
 
