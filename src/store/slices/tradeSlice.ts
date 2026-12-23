@@ -5,6 +5,7 @@ import { StateCreator } from 'zustand'
 import type { GameStore } from '../types/storeTypes'
 import type { TradeOffer, TradeItems, Player } from '../../types/game'
 import { BREAD_LOAF_WEALTH_CAP } from '../constants'
+import { getSpaceById } from '../../data/spaces'
 
 // Slice state interface
 export interface TradeSliceState {
@@ -91,6 +92,29 @@ export const createTradeSlice: StateCreator<
     const toPlayer = state.players.find((p) => p.id === trade.toPlayerId)
     if ((fromPlayer == null) || (toPlayer == null)) return
 
+    // Ownership can change between proposal and acceptance (sale, liquidation,
+    // purge...). If either side no longer holds a property it put up, the
+    // offer is stale: withdraw it rather than hand over property that isn't
+    // theirs to give (#332).
+    const isHeldBy = (propertyId: string, playerId: string): boolean =>
+      state.properties.some((p) => String(p.spaceId) === propertyId && p.custodianId === playerId)
+    const staleIds = [
+      ...trade.offering.properties.filter((id) => !isHeldBy(id, fromPlayer.id)),
+      ...trade.requesting.properties.filter((id) => !isHeldBy(id, toPlayer.id))
+    ]
+    if (staleIds.length > 0) {
+      const staleNames = [...new Set(staleIds)].map((id) => getSpaceById(parseInt(id))?.name ?? 'Unknown')
+      set((current) => ({
+        activeTradeOffers: current.activeTradeOffers.filter((t) => t.id !== tradeId)
+      }))
+      get().addLogEntry({
+        type: 'system',
+        message: `Trade from ${fromPlayer.name} to ${toPlayer.name} was cancelled. No longer held by the party trading it: ${staleNames.join(', ')}`,
+        playerId: toPlayer.id
+      })
+      return
+    }
+
     // Accumulate every player/property change this trade causes so the
     // whole thing can be committed in a single set() call, rather than the
     // one set() per field that updatePlayer/transferProperty/
@@ -100,11 +124,6 @@ export const createTradeSlice: StateCreator<
 
     const readPlayer = (id: string): Player | undefined =>
       playerPatches.get(id) ?? state.players.find((p) => p.id === id)
-
-    const readCustodian = (spaceId: number): string | null | undefined =>
-      custodianPatches.has(spaceId)
-        ? custodianPatches.get(spaceId)
-        : state.properties.find((p) => p.spaceId === spaceId)?.custodianId
 
     // Mirrors updatePlayer's Bread Loaf wealth-cap enforcement (donating
     // the excess to the State and logging it), so batching these writes
@@ -130,26 +149,14 @@ export const createTradeSlice: StateCreator<
     }
 
     // Mirrors transferProperty: moves a property's custodianship and keeps
-    // both the old and new owner's `properties` arrays in sync.
-    const applyPropertyTransfer = (propertyId: string, newCustodianId: string): void => {
-      const spaceId = parseInt(propertyId)
-      const propertyExists = state.properties.some((p) => p.spaceId === spaceId)
-      if (!propertyExists) return
-
-      const oldCustodianId = readCustodian(spaceId)
-      custodianPatches.set(spaceId, newCustodianId)
-
-      if (oldCustodianId != null) {
-        const oldOwner = readPlayer(oldCustodianId)
-        if (oldOwner != null) {
-          applyPlayerUpdate(oldCustodianId, { properties: oldOwner.properties.filter((id) => id !== propertyId) })
-        }
-      }
-
-      const newOwner = readPlayer(newCustodianId)
-      if (newOwner != null) {
-        applyPlayerUpdate(newCustodianId, { properties: [...newOwner.properties, propertyId] })
-      }
+    // both parties' `properties` arrays in sync. Ownership was checked above,
+    // so the giver is always the property's current custodian.
+    const applyPropertyTransfer = (propertyId: string, giver: Player, receiver: Player): void => {
+      custodianPatches.set(parseInt(propertyId), receiver.id)
+      const currentGiver = playerPatches.get(giver.id) ?? giver
+      applyPlayerUpdate(giver.id, { properties: currentGiver.properties.filter((id) => id !== propertyId) })
+      const currentReceiver = playerPatches.get(receiver.id) ?? receiver
+      applyPlayerUpdate(receiver.id, { properties: [...currentReceiver.properties, propertyId] })
     }
 
     // Calculate net ruble transfer
@@ -164,8 +171,8 @@ export const createTradeSlice: StateCreator<
       applyPlayerUpdate(toPlayer.id, { rubles: toPlayer.rubles + toPlayerRubleChange })
     }
 
-    trade.offering.properties.forEach((propId) => {
-      applyPropertyTransfer(propId, toPlayer.id)
+    new Set(trade.offering.properties).forEach((propId) => {
+      applyPropertyTransfer(propId, fromPlayer, toPlayer)
     })
 
     if (trade.offering.gulagCards > 0 && fromPlayer.hasFreeFromGulagCard) {
@@ -180,8 +187,8 @@ export const createTradeSlice: StateCreator<
     }
 
     // Transfer requesting properties
-    trade.requesting.properties.forEach((propId) => {
-      applyPropertyTransfer(propId, fromPlayer.id)
+    new Set(trade.requesting.properties).forEach((propId) => {
+      applyPropertyTransfer(propId, toPlayer, fromPlayer)
     })
 
     if (trade.requesting.gulagCards > 0 && toPlayer.hasFreeFromGulagCard) {
