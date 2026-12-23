@@ -55,6 +55,16 @@ Before the game begins, players must select who will be Stalin. This can be done
 | Free Parking | **BREADLINE**                | All players must give you one item (50₽, a property, or a favour owed). If any player refuses, you may denounce them. Stalin adjudicates.                                                                       |
 | Go To Jail   | **ENEMY OF THE STATE**       | Go directly to the Gulag. Do not pass Stoy. Do not collect anything. Lose one Party Rank.                                                                                                                       |
 
+#### Passing and Landing on Stoy
+
+The same rules apply however you move: a dice roll and a Party Directive card that moves you are treated alike.
+
+- **Passing Stoy** means moving *forward* past it and ending on a later space. You pay the 200₽ travel tax and complete a lap of the board.
+- **Landing exactly on Stoy** completes a lap but does not count as passing it. You pay no travel tax and may attempt to pilfer instead. This includes being sent there by "Advance to Stoy".
+- **Moving backwards** across Stoy is not passing it: no travel tax and no lap.
+- **"Do not pass Stoy"**: being sent directly somewhere, such as by Labour Reassignment, Enemy of the State or any trip to the Gulag, never passes Stoy: no travel tax and no lap.
+- **Abilities follow the same rules.** The Hammer's +50₽ applies each time you *pass* Stoy, not when you land on it. The Tank's once-per-lap requisition resets each time you complete a lap, including by landing exactly on Stoy.
+
 ### Property Groups
 
 Properties cannot be "owned" in the capitalist sense. Instead, players become **Custodians** of State property, responsible for its maintenance and collectivization. Rent is replaced with **Productivity Quotas**—failure to meet them reflects poorly on YOU.
@@ -637,7 +647,7 @@ Players may construct a "shrine to Stalin" using game pieces, snacks, or other i
 
 ### Key Costs
 
-- Passing Stoy: Pay 200₽
+- Passing Stoy: Pay 200₽ (not when landing exactly on it; see [Passing and Landing on Stoy](#passing-and-landing-on-stoy))
 - Gulag escape (payment): 500₽
 - Minimum Stalin bribe: 200₽
 - Informant bonus: 100₽
