@@ -296,6 +296,71 @@ describe('gameStore - Great Purge', () => {
       expect(useGameStore.getState().activeGreatPurge).toBeNull()
     })
 
+    describe('completion log reports who was actually sent (#331)', () => {
+      const purgeLog = (): string | undefined =>
+        useGameStore.getState().gameLog.find(log => log.message.includes('Great Purge is complete'))?.message
+
+      it('says the single target has been sent when they were jailed', () => {
+        const { voteInGreatPurge, resolveGreatPurge, players } = useGameStore.getState()
+        voteInGreatPurge(players[1].id, players[0].id)
+        voteInGreatPurge(players[2].id, players[0].id)
+
+        resolveGreatPurge()
+
+        expect(purgeLog()).toBe('The Great Purge is complete. Player 1 received the most votes (2) and has been sent to the Gulag!')
+      })
+
+      it('says both tied targets have been sent when both were jailed', () => {
+        const { voteInGreatPurge, resolveGreatPurge, players } = useGameStore.getState()
+        voteInGreatPurge(players[0].id, players[2].id)
+        voteInGreatPurge(players[1].id, players[3].id)
+
+        resolveGreatPurge()
+
+        expect(purgeLog()).toBe('The Great Purge is complete. Player 3 and Player 4 received the most votes (1) and have been sent to the Gulag!')
+      })
+
+      it('says nobody was sent when the target is already in the Gulag', () => {
+        const { voteInGreatPurge, resolveGreatPurge, sendToGulag, players } = useGameStore.getState()
+        sendToGulag(players[0].id, 'denouncementGuilty')
+        voteInGreatPurge(players[1].id, players[0].id)
+
+        resolveGreatPurge()
+
+        expect(purgeLog()).toBe('The Great Purge is complete. Player 1 received the most votes (1), but nobody was sent to the Gulag.')
+      })
+
+      it('names only the tied target who was actually sent', () => {
+        const { voteInGreatPurge, resolveGreatPurge, sendToGulag, players } = useGameStore.getState()
+        sendToGulag(players[2].id, 'denouncementGuilty')
+        voteInGreatPurge(players[0].id, players[2].id)
+        voteInGreatPurge(players[1].id, players[3].id)
+
+        resolveGreatPurge()
+
+        expect(purgeLog()).toBe('The Great Purge is complete. Player 3 and Player 4 received the most votes (1). Player 4 has been sent to the Gulag!')
+        expect(useGameStore.getState().players[3].inGulag).toBe(true)
+      })
+
+      it('says nobody was sent when the Tank uses its Gulag immunity', () => {
+        useGameStore.getState().resetGame()
+        useGameStore.getState().initializePlayers([
+          { name: 'Tank Player', piece: 'tank', isStalin: false },
+          { name: 'Player 2', piece: 'redStar', isStalin: false }
+        ])
+        const { initiateGreatPurge, voteInGreatPurge, resolveGreatPurge, players } = useGameStore.getState()
+        initiateGreatPurge()
+        voteInGreatPurge(players[1].id, players[0].id)
+
+        resolveGreatPurge()
+
+        const tank = useGameStore.getState().players[0]
+        expect(tank.inGulag).toBe(false)
+        expect(tank.hasUsedTankGulagImmunity).toBe(true)
+        expect(purgeLog()).toBe('The Great Purge is complete. Tank Player received the most votes (1), but nobody was sent to the Gulag.')
+      })
+    })
+
   })
 
   describe('Great Purge - Integration', () => {
