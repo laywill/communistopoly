@@ -46,6 +46,9 @@ Checked-in documentation that is authoritative:
     branches and 98% statements (measured 99.1%, 99.6%, 96.4% and 98.4% in December 2026, #321).
     Raise it as coverage improves, never lower it. New code, components included, must come with
     tests or CI fails.
+- **Play-test**: CI plays two whole games in headless Chrome on every PR (`.github/workflows/playtest.yml`)
+  and fails on a crash, soft-lock or safety net. Dice are random, so a failure may not come from the
+  PR it appears on; treat it as a real bug either way (see `docs/playtesting.md`).
 
 ### Coding Standards
 - Full `StateCreator` typing for all Zustand slices

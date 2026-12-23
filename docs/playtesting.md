@@ -91,6 +91,18 @@ Each game's directory under `playtest-results/game-N/` holds:
 
 `summary.json` in the output root has the results for every game.
 
+## In CI
+
+The **Play-test** workflow (`.github/workflows/playtest.yml`) runs
+`npm run playtest -- --games 2 --steps 300` with headless Chrome on every pull request and every push
+to `main`. It takes about ten minutes. Because dice and cards are random, each run plays different
+games, so a failure can appear on a pull request that didn't cause it. It is still a real bug.
+
+When it fails, download the `play-test-results` artefact from the workflow run's summary page. It
+holds the same files as a local run, described above. File the bug, then reproduce it locally.
+
+To play more games than a pull request does, run the workflow by hand from the Actions tab.
+
 ## Investigating a failure
 
 1. Open `soft-lock.png` to see what was on screen.

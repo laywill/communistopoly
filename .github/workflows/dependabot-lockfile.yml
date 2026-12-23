@@ -132,6 +132,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for workflow in build.yml eslint.yml vitest.yml mega-linter.yml; do
+          for workflow in build.yml eslint.yml vitest.yml playtest.yml mega-linter.yml; do
             gh workflow run "${workflow}" --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}"
           done
