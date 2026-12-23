@@ -5,6 +5,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { calculateTotalWealth } from './helpers/wealthCalculation'
 import { initializePlayerStats } from './helpers/playerStats'
+import { mergePersistedState } from './helpers/persistence'
 import { createUiSlice } from './slices/uiSlice'
 import { createLogSlice } from './slices/logSlice'
 import { createStatisticsSlice } from './slices/statisticsSlice'
@@ -94,6 +95,8 @@ export const useGameStore = create<GameStore>()(
         activeFiveYearPlan: state.activeFiveYearPlan,
         heroesOfSovietUnion: state.heroesOfSovietUnion
       }),
+      // Saved Dates come back as strings; revive the ones the game reads (#356)
+      merge: mergePersistedState,
       onRehydrateStorage: () => {
         return (state) => {
           // Recover from stuck intermediate turn phases after page refresh.
