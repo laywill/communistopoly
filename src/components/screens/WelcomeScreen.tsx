@@ -15,6 +15,8 @@ export default function WelcomeScreen({ onShowRules }: WelcomeScreenProps) {
   const savedGame = useGameStore((state) => state.players.length > 0 && state.gameEndCondition === null);
 
   const handleNewGame = () => {
+    // Starting again overwrites the save at once, so check before discarding it
+    if (savedGame && !window.confirm('Start a new game? The saved game will be lost.')) return;
     useGameStore.getState().startNewGame();
   };
 

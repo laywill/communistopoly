@@ -76,6 +76,32 @@ describe('gameStore - offering a saved game on load (#324)', () => {
       expect(state.gameLog.some((entry) => entry.message === 'Turn recovered after page reload')).toBe(true)
     })
 
+    it('still offers the saved game after a second reload', async () => {
+      setUpGameInPlay()
+      const saved = localStorage.getItem(SAVE_KEY)
+
+      useGameStore.setState({ gamePhase: 'welcome', players: [] })
+      localStorage.setItem(SAVE_KEY, saved ?? '')
+      await useGameStore.persist.rehydrate()
+
+      // The move to welcome is itself saved, along with the game
+      const resaved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') as {
+        state: { gamePhase: string, players: unknown[] }
+      }
+      expect(resaved.state.gamePhase).toBe('welcome')
+      expect(resaved.state.players).toHaveLength(3)
+
+      // Reload again without pressing CONTINUE GAME
+      const second = localStorage.getItem(SAVE_KEY)
+      useGameStore.setState({ gamePhase: 'setup', players: [] })
+      localStorage.setItem(SAVE_KEY, second ?? '')
+      await useGameStore.persist.rehydrate()
+
+      const state = useGameStore.getState()
+      expect(state.gamePhase).toBe('welcome')
+      expect(state.players).toHaveLength(3)
+    })
+
     it('opens a saved finished game on its end screen', async () => {
       setUpGameInPlay()
       useGameStore.getState().endGame('unanimous', null)
