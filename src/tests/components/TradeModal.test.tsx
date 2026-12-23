@@ -345,6 +345,75 @@ describe('TradeModal - propose mode', () => {
     expect(alertSpy).toHaveBeenCalledWith('You only owe 0 favour(s) to this player!');
     expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
   });
+
+  describe('requesting side (#352)', () => {
+    const requestRubles = () => inputAfter(screen.getByText(/They have:/));
+
+    it('starts the request afresh when the partner changes', () => {
+      // Ben owes Ann 2 favours, Ann owes Ben 1, and Ben has a property and a Gulag card
+      useGameStore.getState().updatePlayer(BEN, { owesFavourTo: [ANN, ANN], hasFreeFromGulagCard: true });
+      useGameStore.getState().updatePlayer(ANN, { owesFavourTo: [BEN] });
+      giveProperty(BEN, 6);
+      render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+      selectPartner(BEN);
+
+      fireEvent.change(requestRubles(), { target: { value: '300' } });
+      fireEvent.click(within(section('You Request:')).getByText('Kolkhoz Sunrise'));
+      fireEvent.change(inputAfter(within(section('You Request:')).getByText('Gulag Cards:')), { target: { value: '1' } });
+      fireEvent.change(inputAfter(screen.getByText(/They owe you 2/)), { target: { value: '2' } });
+      fireEvent.change(inputAfter(screen.getByText(/You owe 1/)), { target: { value: '1' } });
+
+      selectPartner(CAT);
+      expect(requestRubles().value).toBe('0');
+      fireEvent.change(inputAfter(screen.getByText(/You have:/)), { target: { value: '10' } });
+      fireEvent.click(screen.getByText('PROPOSE TRADE'));
+
+      expect(alertSpy).not.toHaveBeenCalled();
+      const [offer] = useGameStore.getState().activeTradeOffers;
+      expect(offer.toPlayerId).toBe(CAT);
+      expect(offer.offering).toEqual({ ...NONE, rubles: 10 });
+      expect(offer.requesting).toEqual(NONE);
+    });
+
+    it('rejects requesting more rubles than the partner has', () => {
+      render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+      selectPartner(BEN);
+
+      fireEvent.change(requestRubles(), { target: { value: '701' } });
+      fireEvent.click(screen.getByText('PROPOSE TRADE'));
+
+      expect(alertSpy).toHaveBeenCalledWith('Ben only has ₽700!');
+      expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
+    });
+
+    it('rejects requesting a Gulag card the partner no longer holds', () => {
+      useGameStore.getState().updatePlayer(BEN, { hasFreeFromGulagCard: true });
+      render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+      selectPartner(BEN);
+
+      fireEvent.change(inputAfter(within(section('You Request:')).getByText('Gulag Cards:')), { target: { value: '1' } });
+      // The card is used elsewhere while the modal is open
+      act(() => { useGameStore.getState().updatePlayer(BEN, { hasFreeFromGulagCard: false }); });
+      fireEvent.click(screen.getByText('PROPOSE TRADE'));
+
+      expect(alertSpy).toHaveBeenCalledWith('Ben does not have a Gulag card!');
+      expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
+    });
+
+    it('rejects releasing more favours than the partner still owes', () => {
+      useGameStore.getState().updatePlayer(BEN, { owesFavourTo: [ANN] });
+      render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+      selectPartner(BEN);
+
+      fireEvent.change(inputAfter(screen.getByText(/They owe you 1/)), { target: { value: '1' } });
+      // The favour is settled elsewhere while the modal is open
+      act(() => { useGameStore.getState().updatePlayer(BEN, { owesFavourTo: [] }); });
+      fireEvent.click(screen.getByText('PROPOSE TRADE'));
+
+      expect(alertSpy).toHaveBeenCalledWith('Ben only owes you 0 favour(s)!');
+      expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
+    });
+  });
 });
 
 describe('TradeModal - respond mode', () => {
@@ -411,6 +480,26 @@ describe('TradeModal - respond mode', () => {
     expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
     expect(getPlayer(ANN).rubles).toBe(400);
     expect(getPlayer(BEN).rubles).toBe(800);
+  });
+
+  it('tells the player when the offer has gone stale, and closes (#351)', () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    try {
+      const onClose = vi.fn();
+      // Ann offers more than she now has
+      const id = addOffer({ ...NONE, rubles: 600 }, NONE);
+      render(<TradeModal mode="respond" tradeOfferId={id} onClose={onClose} />);
+
+      fireEvent.click(screen.getByText('ACCEPT TRADE'));
+
+      expect(alertSpy).toHaveBeenCalledWith('The trade was cancelled. Ann no longer has ₽600');
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
+      expect(getPlayer(ANN).rubles).toBe(500);
+      expect(getPlayer(BEN).rubles).toBe(700);
+    } finally {
+      alertSpy.mockRestore();
+    }
   });
 
   it('rejects the trade without moving anything and closes', () => {
