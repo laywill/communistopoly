@@ -36,9 +36,12 @@ export const createMovementSlice: StateCreator<
     if (player == null) return
 
     const oldPosition: number = player.position
-    const newPosition = (oldPosition + spaces) % BOARD_SIZE
+    // Add BOARD_SIZE before the final modulo so backward moves past STOY wrap
+    // to the end of the board instead of producing a negative position
+    const newPosition = ((oldPosition + spaces) % BOARD_SIZE + BOARD_SIZE) % BOARD_SIZE
 
-    // Check if player passed STOY (position 0)
+    // Check if player passed STOY (position 0). Only forward moves pass STOY:
+    // moving backwards across it earns no lap and charges no travel tax
     const passedStoy = oldPosition !== CORNER_STOY && (oldPosition + spaces >= BOARD_SIZE)
 
     // Update player position and track laps
