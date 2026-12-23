@@ -31,7 +31,7 @@ describe('gameStore - Party Directive: Go To Stoy', () => {
       const goToStoyCard: DirectiveCard = {
         id: 'pd-1',
         title: 'ADVANCE TO STOY',
-        description: 'Report to checkpoint immediately. Pay travel tax if you pass.',
+        description: 'Report to checkpoint immediately.',
         effect: { type: 'move', destination: 0 }
       }
 
@@ -51,7 +51,7 @@ describe('gameStore - Party Directive: Go To Stoy', () => {
       const goToStoyCard: DirectiveCard = {
         id: 'pd-1',
         title: 'ADVANCE TO STOY',
-        description: 'Report to checkpoint immediately. Pay travel tax if you pass.',
+        description: 'Report to checkpoint immediately.',
         effect: { type: 'move', destination: 0 }
       }
 
@@ -158,6 +158,12 @@ describe('gameStore - Party Directive: Go To Stoy', () => {
       expect(updatedPlayer?.position).toBe(1)
       expect(updatedPlayer?.rubles).toBe(500)
       expect(updatedPlayer?.lapsCompleted).toBe(0)
+      // The direct move is still logged, like every other card move
+      expect(useGameStore.getState().gameLog).toContainEqual(expect.objectContaining({
+        type: 'movement',
+        message: 'Player 1 moved from Party Directive to Camp Vorkuta',
+        playerId: player.id
+      }))
     })
 
     it('should resolve space for other move destinations (e.g., Breadline)', () => {

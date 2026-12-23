@@ -153,7 +153,7 @@ export const PARTY_DIRECTIVE_CARDS: DirectiveCard[] = [
   {
     id: 'pd-18',
     title: 'ADVANCE TO KREMLIN COMPLEX',
-    description: 'Advance to Stalin\'s Private Office. If you pass STOY, pay the travel tax.',
+    description: 'Advance to Stalin\'s Private Office.',
     effect: { type: 'move', destination: 39 }
   },
   {

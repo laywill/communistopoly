@@ -124,6 +124,16 @@ describe('applyDirectiveEffectHandler - branch coverage', () => {
     expect(state.turnPhase).toBe('post-turn')
   })
 
+  it('logs a direct "do not pass STOY" move between off-board positions as Unknown', () => {
+    patchPlayer('player-0', { position: 99 })
+
+    apply({ type: 'move', destination: 98, doNotPassStoy: true }, 'player-0')
+
+    expect(useGameStore.getState().gameLog.some(
+      e => e.type === 'movement' && e.message === 'Ivan moved from Unknown to Unknown'
+    )).toBe(true)
+  })
+
   it('logs a custom effect that declares no handler', () => {
     apply({ type: 'custom' }, 'player-1')
 

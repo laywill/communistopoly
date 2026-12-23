@@ -5,6 +5,7 @@ import type { StoreApi } from 'zustand'
 import type { DirectiveEffect } from '../../data/partyDirectiveCards'
 import type { GameStore } from '../types/storeTypes'
 import type { Player } from '../../types/game'
+import { getSpaceById } from '../../data/spaces'
 import { calculateRailwayFee } from '../../utils/propertyUtils'
 import { RAILWAY_SPACE_IDS, BREAD_LOAF_WEALTH_CAP, BOARD_SIZE } from '../constants'
 
@@ -122,6 +123,11 @@ export function applyDirectiveEffectHandler(
         if (effect.doNotPassStoy === true) {
           // "Go directly, do not pass STOY": no lap and no travel tax
           get().updatePlayer(playerId, { position: effect.destination })
+          get().addLogEntry({
+            type: 'movement',
+            message: `${player.name} moved from ${getSpaceById(player.position)?.name ?? 'Unknown'} to ${getSpaceById(effect.destination)?.name ?? 'Unknown'}`,
+            playerId
+          })
         } else {
           // Card moves go forward, like a dice move: wrapping past STOY counts
           // a lap and charges the travel tax, unless the player lands exactly
