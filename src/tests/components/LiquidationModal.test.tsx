@@ -236,6 +236,20 @@ describe('LiquidationModal', () => {
       expect(useGameStore.getState().stateTreasury).toBe(450);
     });
 
+    it('judges the debt from the capped balance when a Bread Loaf sells near its wealth cap', () => {
+      // ₽990 + ₽50 sale = ₽1040, but the Bread Loaf cap keeps ₽1000 and donates ₽40
+      useGameStore.getState().updatePlayer(debtorId, { piece: 'breadLoaf', rubles: 990 });
+      give(KOLYMA, { level: 1 });
+      renderModal(1020);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sell 1 Level (₽50)' }));
+
+      // ₽1000 doesn't cover ₽1020, so nothing is paid and the modal stays open
+      expect(playerById(debtorId).rubles).toBe(1000);
+      expect(playerById(creditorId).rubles).toBe(200);
+      expect(useGameStore.getState().turnPhase).toBe('resolving');
+    });
+
     it('pays for a mortgage out of the State treasury (#335)', () => {
       useGameStore.setState({ stateTreasury: 500 });
       give(VORKUTA);

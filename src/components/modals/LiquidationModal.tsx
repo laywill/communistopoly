@@ -107,9 +107,14 @@ export const LiquidationModal: React.FC<LiquidationModalProps> = ({
       playerId,
     });
 
+    // Read the balance back from the store rather than this render's snapshot:
+    // a Bread Loaf's wealth cap may have sent part of the sale to the State
+    const rublesAfterSale =
+      useGameStore.getState().players.find((p) => p.id === playerId)?.rubles ?? player.rubles + sellValue;
+
     // Check if debt is now paid
-    if (player.rubles + sellValue >= remainingDebt) {
-      handlePayDebt(player.rubles + sellValue);
+    if (rublesAfterSale >= remainingDebt) {
+      handlePayDebt(rublesAfterSale);
     }
   };
 

@@ -146,8 +146,9 @@ export const createPropertySlice: StateCreator<
     const property = state.properties.find((p) => p.spaceId === spaceId)
     const player = state.players.find((p) => p.id === playerId)
     if (property == null || player == null) return
-    // Nothing to pay off: don't charge for a property that isn't mortgaged
-    if (!property.mortgaged) return
+    // Nothing to pay off: don't charge for a property that isn't mortgaged.
+    // Only its custodian may pay it off.
+    if (!property.mortgaged || property.custodianId !== playerId) return
 
     const space = getSpaceById(spaceId)
     const unmortgageCost = Math.floor((space?.baseCost ?? 0) * UNMORTGAGE_COST_RATIO)

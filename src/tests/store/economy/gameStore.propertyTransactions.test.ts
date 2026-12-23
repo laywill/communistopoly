@@ -640,6 +640,28 @@ describe('gameStore - Property Transactions', () => {
 
       expect(rubles()).toBe(before)
       expect(useGameStore.getState().stateTreasury).toBe(1000)
+      expect(useGameStore.getState().gameLog.some(e => e.message.includes('mortgaged'))).toBe(false)
+    })
+
+    it('does not let a player who is not the custodian pay off the mortgage', () => {
+      setUp({ mortgaged: true })
+      useGameStore.getState().initializePlayers([
+        { name: 'Player 1', piece: 'sickle', isStalin: false },
+        { name: 'Player 2', piece: 'hammer', isStalin: false }
+      ])
+      useGameStore.getState().initializeProperties()
+      const [owner, other] = useGameStore.getState().players
+      useGameStore.getState().setPropertyCustodian(3, owner.id)
+      useGameStore.setState({
+        stateTreasury: 1000,
+        properties: useGameStore.getState().properties.map(p => p.spaceId === 3 ? { ...p, mortgaged: true } : p)
+      })
+
+      useGameStore.getState().unmortgageProperty(3, other.id)
+
+      expect(kolyma()?.mortgaged).toBe(true)
+      expect(useGameStore.getState().players[1].rubles).toBe(other.rubles)
+      expect(useGameStore.getState().stateTreasury).toBe(1000)
     })
 
     it('does not charge for unmortgaging a property that is not mortgaged', () => {
