@@ -292,7 +292,7 @@ describe('TradeModal - propose mode', () => {
     expect(useGameStore.getState().activeTradeOffers).toHaveLength(0);
   });
 
-  it('offers a Gulag card to a partner without one, and requests one from a partner who has it', () => {
+  it('offers a Gulag card to a partner without one', () => {
     useGameStore.getState().updatePlayer(ANN, { hasFreeFromGulagCard: true });
     render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
     selectPartner(BEN);
@@ -301,6 +301,17 @@ describe('TradeModal - propose mode', () => {
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(useGameStore.getState().activeTradeOffers[0].offering.gulagCards).toBe(1);
+  });
+
+  it('requests a Gulag card from a partner who has one when the proposer has none', () => {
+    useGameStore.getState().updatePlayer(BEN, { hasFreeFromGulagCard: true });
+    render(<TradeModal mode="propose" proposerId={ANN} onClose={vi.fn()} />);
+    selectPartner(BEN);
+    fireEvent.change(inputAfter(within(section('You Request:')).getByText('Gulag Cards:')), { target: { value: '1' } });
+    fireEvent.click(screen.getByText('PROPOSE TRADE'));
+
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(useGameStore.getState().activeTradeOffers[0].requesting.gulagCards).toBe(1);
   });
 
   it('rejects a partner who has been sent to the Gulag while the modal is open', () => {
