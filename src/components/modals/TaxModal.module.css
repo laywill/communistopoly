@@ -387,3 +387,15 @@
   transform: translateY(2px);
   box-shadow: 0 2px 0 #5D4E37, 0 3px 5px rgb(0 0 0 / 30%);
 }
+
+.executionNotice {
+  padding: 12px;
+  margin-bottom: 20px;
+  background: rgb(198 40 40 / 25%);
+  border: 2px solid #C62828;
+  border-radius: 4px;
+  font-family: 'Roboto Condensed', sans-serif;
+  font-weight: 700;
+  color: #1A1A1A;
+  text-align: center;
+}

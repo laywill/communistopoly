@@ -354,6 +354,57 @@ describe('TaxModal - Bourgeois Decadence Tax', () => {
     expectTurnResolved(onClose);
   });
 
+  describe('Red Star execution (#364)', () => {
+    const CAT = 'player-3';
+
+    /** Ann is a Red Star and the wealthiest; a fourth player keeps the game going once she is out. */
+    function setUpRedStar(rank: 'partyMember' | 'commissar') {
+      const store = useGameStore.getState();
+      store.resetGame();
+      store.initializePlayers([
+        { name: 'Stalin', piece: null, isStalin: true },
+        { name: 'Ann', piece: 'redStar', isStalin: false },
+        { name: 'Ben', piece: 'tank', isStalin: false },
+        { name: 'Cat', piece: 'hammer', isStalin: false },
+      ]);
+      useGameStore.setState({ gamePhase: 'playing', currentPlayerIndex: 1, turnPhase: 'resolving' });
+      store.updatePlayer(ANN, { rank });
+      store.updatePlayer(BEN, { rubles: 1000 });
+      store.updatePlayer(CAT, { rubles: 1000 });
+    }
+
+    it('says so on screen when the demotion executes a Red Star Party Member, then resolves the turn', () => {
+      setUpRedStar('partyMember');
+      const { onClose } = renderTax(BOURGEOIS_DECADENCE);
+
+      fireEvent.click(screen.getByRole('button', { name: 'PAY TAX & ACCEPT DEMOTION' }));
+
+      expect(player(ANN).isEliminated).toBe(true);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "☠ Ann's Red Star has fallen to Proletariat: executed and out of the game!"
+      );
+      expect(screen.queryByRole('button', { name: /PAY TAX/ })).not.toBeInTheDocument();
+      // The notice stays up until the players have seen it
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'CONTINUE' }));
+
+      expectTurnResolved(onClose);
+    });
+
+    it('shows no notice when a Red Star is demoted from Commissar, which does not execute them', () => {
+      setUpRedStar('commissar');
+      const { onClose } = renderTax(BOURGEOIS_DECADENCE);
+
+      fireEvent.click(screen.getByRole('button', { name: 'PAY TAX & ACCEPT DEMOTION' }));
+
+      expect(player(ANN).rank).toBe('partyMember');
+      expect(player(ANN).isEliminated).toBe(false);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expectTurnResolved(onClose);
+    });
+  });
+
   it('sends a player who cannot afford the tax to liquidation', () => {
     useGameStore.getState().updatePlayer(ANN, { rubles: 50 });
     const { onClose } = renderTax(BOURGEOIS_DECADENCE);
