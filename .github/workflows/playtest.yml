@@ -5,8 +5,10 @@
 # one at a time, so they miss turns that get stuck between phases (#318).
 #
 # Dice and card draws use Math.random, so each run plays different games. A
-# failure is still a real bug, not a flake: download the play-test-results
-# artefact, open the failing game's soft-lock.png and steps.log, and file it.
+# failure is still a real bug, not a flake. Read the verdict lines in the job
+# log first (ok, ERRORS, SOFT-LOCK or SAFETY NET), then download the
+# play-test-results artefact for that game's steps.log, game-log.json and
+# screenshots.
 name: Play-test
 
 on: # yamllint disable-line rule:truthy
@@ -19,11 +21,24 @@ on: # yamllint disable-line rule:truthy
       - main
       - master
   # Lets the Dependabot Lockfile Repair workflow re-run CI after it pushes,
-  # and lets anyone run more games by hand
+  # and lets anyone play more, or longer, games by hand
   workflow_dispatch:
+    inputs:
+      games:
+        description: 'Number of games (about 5 minutes each)'
+        type: number
+        default: 2
+      steps:
+        description: 'Maximum actions per game (about 25 make one round)'
+        type: number
+        default: 300
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
+  # Runs started by hand never cancel one another or a pull request's run
+  group: >-
+    ${{ github.ref }}-${{ github.workflow }}-${{
+      github.event_name == 'workflow_dispatch' && github.run_id || 'ci'
+    }}
   cancel-in-progress: true
 
 permissions:
@@ -33,9 +48,10 @@ jobs:
   playtest:
     name: Play-test Games
     runs-on: ubuntu-latest
-    # Two games take about 10 minutes; a hung browser should not hold a runner
-    # for the default six hours
-    timeout-minutes: 30
+    # A hung browser should not hold a runner for the default six hours. The
+    # Play Games step has its own, shorter timeout so that it fails rather than
+    # the job being cancelled, which would skip the artefact upload.
+    timeout-minutes: 125
 
     steps:
       - name: Checkout Code
@@ -51,11 +67,14 @@ jobs:
         run: npm ci
 
       # Google Chrome is preinstalled on ubuntu-latest, so playwright-core
-      # needs no browser download
+      # needs no browser download. Two games take about 10 minutes.
       - name: Play Games
+        timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 110 || 25 }}
         env:
           PLAYTEST_BROWSER: chrome
-        run: npm run playtest -- --games 2 --steps 300
+          GAMES: ${{ inputs.games || 2 }}
+          STEPS: ${{ inputs.steps || 300 }}
+        run: npm run playtest -- --games "${GAMES}" --steps "${STEPS}"
 
       - name: Upload Play-test Results
         if: failure()
@@ -63,4 +82,5 @@ jobs:
         with:
           name: play-test-results
           path: playtest-results
+          if-no-files-found: ignore
           retention-days: 14

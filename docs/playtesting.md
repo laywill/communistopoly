@@ -98,10 +98,24 @@ The **Play-test** workflow (`.github/workflows/playtest.yml`) runs
 to `main`. It takes about ten minutes. Because dice and cards are random, each run plays different
 games, so a failure can appear on a pull request that didn't cause it. It is still a real bug.
 
-When it fails, download the `play-test-results` artefact from the workflow run's summary page. It
-holds the same files as a local run, described above. File the bug, then reproduce it locally.
+When it fails:
 
-To play more games than a pull request does, run the workflow by hand from the Actions tab.
+1. Read the job log. Each game's verdict line (`=== Game N: ... — SOFT-LOCK`) and the lines under
+   it say what went wrong, without downloading anything.
+2. Download the `play-test-results` artefact from the workflow run's summary page. It holds the same
+   files as a local run, described above. `soft-lock.png` exists only for a soft-lock. If the harness
+   itself crashed (for example a Playwright timeout), the job log has the stack trace and the game's
+   files may be missing.
+3. File the bug with the verdict and the relevant `steps.log` lines. Re-running the harness locally
+   won't replay the same game, because the dice differ. Instead, use `steps.log` and
+   `game-log.json` to rebuild the situation in a unit or component test, as described below.
+4. Don't re-run the check until it goes green. If the failure clearly comes from code the pull
+   request didn't touch, link the new issue in the pull request. Whether it can still merge is the
+   reviewer's call.
+
+To play more or longer games than a pull request does, run the workflow by hand from the Actions tab
+and set **games** and **steps**. Allow about five minutes per game of 300 steps. A run by hand times
+out after 110 minutes, which is about 20 games.
 
 ## Investigating a failure
 
