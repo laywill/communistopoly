@@ -84,3 +84,53 @@ describe('gameStore - game statistics dates survive a reload (#356)', () => {
     expect(screen.getAllByText('1h 25m').length).toBeGreaterThan(0)
   })
 })
+
+describe('gameStore - every saved timestamp is a Date after a reload (#359)', () => {
+  beforeEach(() => {
+    useGameStore.getState().resetGame()
+  })
+
+  it('revives the log, bribe, confession, denouncement, tribunal, purge and Five-Year Plan dates', async () => {
+    setUpGameInPlay()
+    const at = new Date(2026, 0, 1, 12, 0)
+    const later = new Date(2026, 0, 1, 12, 30)
+    useGameStore.setState({
+      gameLog: [{ id: 'log-1', timestamp: at, type: 'system', message: 'Saved before the reload' }],
+      pendingBribes: [{ id: 'bribe-1', playerId: 'player-1', amount: 50, reason: 'gulag', timestamp: at }],
+      confessions: [{ id: 'conf-1', prisonerId: 'player-1', confession: 'I hoarded bread', timestamp: at, reviewed: false }],
+      denouncementsThisRound: [{ id: 'den-1', accuserId: 'player-1', accusedId: 'player-2', crime: 'Hoarding', timestamp: at, roundNumber: 1 }],
+      activeTribunal: {
+        id: 'trib-1',
+        accuserId: 'player-1',
+        accusedId: 'player-2',
+        crime: 'Hoarding',
+        phase: 'accusation',
+        phaseStartTime: at,
+        witnessesFor: [],
+        witnessesAgainst: [],
+        requiredWitnesses: 0
+      },
+      activeGreatPurge: { isActive: true, votes: {}, timestamp: at },
+      activeFiveYearPlan: { isActive: true, target: 500, collected: 0, deadline: later, startTime: at }
+    })
+
+    await reload()
+
+    const state = useGameStore.getState()
+    const dates: unknown[] = [
+      state.gameLog.find((e) => e.id === 'log-1')?.timestamp,
+      state.pendingBribes[0]?.timestamp,
+      state.confessions[0]?.timestamp,
+      state.denouncementsThisRound[0]?.timestamp,
+      state.activeTribunal?.phaseStartTime,
+      state.activeGreatPurge?.timestamp,
+      state.activeFiveYearPlan?.startTime
+    ]
+    for (const date of dates) {
+      expect(date).toBeInstanceOf(Date)
+      expect((date as Date).getTime()).toBe(at.getTime())
+    }
+    expect(state.activeFiveYearPlan?.deadline).toBeInstanceOf(Date)
+    expect(state.activeFiveYearPlan?.deadline.getTime()).toBe(later.getTime())
+  })
+})
