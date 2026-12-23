@@ -5,25 +5,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { SickleMotherlandModal } from '../../components/modals/SickleMotherlandModal'
 import { useGameStore } from '../../store/gameStore'
+import { getPlayer, setUpGame } from '../helpers/storeHelpers'
 
 function setupSickle (rubles: number): string {
-  const store = useGameStore.getState()
-  store.resetGame()
-  store.initializePlayers([
-    { name: 'Stalin', piece: null, isStalin: true },
-    { name: 'Sasha', piece: 'sickle', isStalin: false }
-  ])
-  const sasha = useGameStore.getState().players.find((p) => p.name === 'Sasha')
-  if (!sasha) throw new Error('player missing')
-  useGameStore.getState().updatePlayer(sasha.id, { rubles, sickleMotherlandForgotten: false })
-  useGameStore.setState({ currentPlayerIndex: 1, turnPhase: 'pre-roll', hasRolled: false })
-  return sasha.id
-}
-
-function getPlayer (id: string) {
-  const player = useGameStore.getState().players.find((p) => p.id === id)
-  if (!player) throw new Error('player missing')
-  return player
+  const { playerIds: [sasha] } = setUpGame({ players: [{ name: 'Sasha', piece: 'sickle' }] })
+  useGameStore.getState().updatePlayer(sasha, { rubles, sickleMotherlandForgotten: false })
+  return sasha
 }
 
 function lastLogMessage (): string | undefined {

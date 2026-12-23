@@ -7,6 +7,7 @@ import { CommunistTestModal } from '../../components/modals/CommunistTestModal'
 import { useGameStore } from '../../store/gameStore'
 import type { TestQuestion } from '../../data/communistTestQuestions'
 import type { Player } from '../../types/game'
+import { getPlayer, setUpGame } from '../helpers/storeHelpers'
 
 const EASY: TestQuestion = {
   id: 'test-easy',
@@ -40,28 +41,13 @@ const TRICK: TestQuestion = {
 
 /** Stalin, then the tested comrade Ann as the current player. */
 function setupGame (piece: Player['piece'] = 'hammer'): string {
-  const store = useGameStore.getState()
-  store.resetGame()
-  store.initializePlayers([
-    { name: 'Stalin', piece: null, isStalin: true },
-    { name: 'Ann', piece, isStalin: false }
-  ])
-  const ann = useGameStore.getState().players.find((p) => p.name === 'Ann')
-  if (!ann) throw new Error('player missing')
-  useGameStore.getState().updatePlayer(ann.id, { rubles: 1000 })
+  const { playerIds: [ann] } = setUpGame({ players: [{ name: 'Ann', piece }] })
+  useGameStore.getState().updatePlayer(ann, { rubles: 1000 })
   useGameStore.setState({
-    gamePhase: 'playing',
-    currentPlayerIndex: 1,
     turnPhase: 'resolving',
-    pendingAction: { type: 'draw-communist-test', data: { playerId: ann.id } }
+    pendingAction: { type: 'draw-communist-test', data: { playerId: ann } }
   })
-  return ann.id
-}
-
-function getPlayer (id: string): Player {
-  const player = useGameStore.getState().players.find((p) => p.id === id)
-  if (!player) throw new Error('player missing')
-  return player
+  return ann
 }
 
 describe('CommunistTestModal - question and result branches', () => {

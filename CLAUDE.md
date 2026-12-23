@@ -53,6 +53,9 @@ Checked-in documentation that is authoritative:
 - Copyright header on all source files
 - Follow existing code patterns
 - Commit code regularly to bank progress
+- In tests, set up a game with `setUpGame` and read players with `getPlayer` / `getPlayerByName`
+  from `src/tests/helpers/storeHelpers.ts`, rather than repeating `resetGame` +
+  `initializePlayers` + `setState` inline. Move older tests onto them when you touch them (#333)
 
 ## Commands
 ```bash

@@ -8,23 +8,11 @@ import BoardCenter from '../../components/board/BoardCenter';
 import { useGameStore } from '../../store/gameStore';
 import { STRANDED_TURN_DELAY_MS } from '../../hooks/useStrandedTurn';
 import { SOFT_LOCK_GUARD_TAG } from '../../utils/softLockGuard';
+import { setUpGame, type SetUpGameOptions } from '../helpers/storeHelpers';
 
 /** Ann (index 1) is the current player; Stalin sits at index 0 as in a real game. */
-function setUpTurn(state: Partial<ReturnType<typeof useGameStore.getState>> = {}) {
-  const store = useGameStore.getState();
-  store.resetGame();
-  store.initializePlayers([
-    { name: 'Stalin', piece: null, isStalin: true },
-    { name: 'Ann', piece: 'hammer', isStalin: false },
-    { name: 'Ben', piece: 'tank', isStalin: false },
-  ]);
-  useGameStore.setState({
-    gamePhase: 'playing',
-    currentPlayerIndex: 1,
-    pendingAction: null,
-    isRolling: false,
-    ...state,
-  });
+function setUpTurn(state: SetUpGameOptions['state'] = {}) {
+  setUpGame({ state });
 }
 
 function putAnnInGulag() {
