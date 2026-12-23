@@ -149,15 +149,15 @@ export const createSpecialDecreesSlice: StateCreator<
 
     // Send all targets to Gulag. Read fresh state for each, as sending one target can
     // jail another (e.g. a voucher consequence), who must not be sent twice.
+    // Every target is a player still in the game: votes for anyone else were not counted.
     targets.forEach(playerId => {
-      const player = get().players.find(p => p.id === playerId)
-      if (player != null && !player.inGulag) {
+      if (!get().players.some(p => p.id === playerId && p.inGulag)) {
         get().sendToGulag(playerId, 'stalinDecree')
       }
     })
 
     // Report only targets who are now in the Gulag but were not before the purge
-    // (a target may no longer exist, already be in the Gulag, or be protected)
+    // (a target may already be in the Gulag, or be protected)
     const namedTargets = state.players.filter(p => targets.includes(p.id))
     const sentNames = namedTargets
       .filter(p => !p.inGulag && get().players.find(fresh => fresh.id === p.id)?.inGulag === true)

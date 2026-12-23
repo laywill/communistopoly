@@ -108,7 +108,8 @@ export const createPieceAbilitiesSlice: StateCreator<
     }
 
     // The rules let the Sickle harvest another player's property, not the State's (#339)
-    if (property.custodianId == null) {
+    const oldCustodian = state.players.find(p => p.id === property.custodianId)
+    if (oldCustodian == null) {
       get().addLogEntry({
         type: 'system',
         message: `Cannot harvest ${space.name} - the Sickle may only harvest another comrade's property!`,
@@ -129,14 +130,13 @@ export const createPieceAbilitiesSlice: StateCreator<
 
     // Transfer property to the sickle player. transferProperty also moves the id between
     // the old and new custodians' properties lists, which wealth and the timeout winner read.
-    const oldCustodian = state.players.find(p => p.id === property.custodianId)
     get().transferProperty(String(targetPropertyId), sicklePlayerId)
 
     get().updatePlayer(sicklePlayerId, { hasUsedSickleHarvest: true })
 
     get().addLogEntry({
       type: 'property',
-      message: `${sicklePlayer.name}'s Sickle harvested ${space.name} from ${oldCustodian?.name ?? 'Unknown'}!`,
+      message: `${sicklePlayer.name}'s Sickle harvested ${space.name} from ${oldCustodian.name}!`,
       playerId: sicklePlayerId
     })
 
