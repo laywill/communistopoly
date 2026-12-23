@@ -91,6 +91,32 @@ Each game's directory under `playtest-results/game-N/` holds:
 
 `summary.json` in the output root has the results for every game.
 
+## In CI
+
+The **Play-test** workflow (`.github/workflows/playtest.yml`) runs
+`npm run playtest -- --games 2 --steps 300` with headless Chrome on every pull request and every push
+to `main`. It takes about ten minutes. Because dice and cards are random, each run plays different
+games, so a failure can appear on a pull request that didn't cause it. It is still a real bug.
+
+When it fails:
+
+1. Read the job log. Each game's verdict line (`=== Game N: ... — SOFT-LOCK`) and the lines under
+   it say what went wrong, without downloading anything.
+2. Download the `play-test-results` artefact from the workflow run's summary page. It holds the same
+   files as a local run, described above. `soft-lock.png` exists only for a soft-lock. If the harness
+   itself crashed (for example a Playwright timeout), the job log has the stack trace and the game's
+   files may be missing.
+3. File the bug with the verdict and the relevant `steps.log` lines. Re-running the harness locally
+   won't replay the same game, because the dice differ. Instead, use `steps.log` and
+   `game-log.json` to rebuild the situation in a unit or component test, as described below.
+4. Don't re-run the check until it goes green. If the failure clearly comes from code the pull
+   request didn't touch, link the new issue in the pull request. Whether it can still merge is the
+   reviewer's call.
+
+To play two more games in CI, run the workflow by hand from the Actions tab. It takes no options: the
+MegaLinter security check (checkov) forbids workflow inputs. To play more or longer games, run the
+harness locally, for example `npm run playtest -- --games 10 --steps 800`.
+
 ## Investigating a failure
 
 1. Open `soft-lock.png` to see what was on screen.
