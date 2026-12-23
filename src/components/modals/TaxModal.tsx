@@ -25,6 +25,9 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
 
   const [showStalinAudit, setShowStalinAudit] = useState(false);
   const [playerChoice, setPlayerChoice] = useState<'percentage' | 'flat' | null>(null);
+  // Set when the Bourgeois Decadence demotion executed a Red Star (#364): the
+  // modal then stays open with a notice until the players move on
+  const [executed, setExecuted] = useState(false);
 
   const space = getSpaceById(spaceId);
   const player = players.find((p) => p.id === playerId);
@@ -150,6 +153,14 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
         message: `${player.name} paid ₽${String(amount)} Bourgeois Decadence Tax as the wealthiest comrade - demoted for capitalist tendencies!`,
         playerId,
       });
+
+      // A Red Star demoted to Proletariat is executed on the spot. Read the
+      // store afresh: `player` is from before the demotion.
+      const afterDemotion = useGameStore.getState().players.find((p) => p.id === playerId);
+      if (afterDemotion?.isEliminated) {
+        setExecuted(true);
+        return;
+      }
     } else {
       addLogEntry({
         type: 'payment',
@@ -158,6 +169,10 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
       });
     }
 
+    finishTurn();
+  };
+
+  const finishTurn = () => {
     setPendingAction(null);
     setTurnPhase('post-turn');
     onClose();
@@ -262,7 +277,7 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
             </>
           )}
 
-          {isBourgeoisDecadence && (
+          {isBourgeoisDecadence && !executed && (
             <>
               <div className={styles.taxInfo}>
                 <p className={styles.description}>
@@ -295,6 +310,18 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
                 onClick={handleBourgeoisDecadence}
               >
                 PAY TAX{isWealthiestPlayer ? ' & ACCEPT DEMOTION' : ''}
+              </button>
+            </>
+          )}
+
+          {isBourgeoisDecadence && executed && (
+            <>
+              <div className={styles.executionNotice} role="alert">
+                ☠ {player.name}&apos;s Red Star has fallen to Proletariat: executed and out of the game!
+              </div>
+
+              <button className={styles.payButton} onClick={finishTurn}>
+                CONTINUE
               </button>
             </>
           )}
