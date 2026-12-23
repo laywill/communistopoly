@@ -11,8 +11,9 @@ import { RAILWAY_SPACE_IDS, BREAD_LOAF_WEALTH_CAP, BOARD_SIZE } from '../constan
 
 /**
  * Handles the 'advanceToNearestRailway' custom directive: moves the player to
- * the nearest railway ahead (wrapping around the board), pays STOY passing
- * bonus if applicable, and either charges quota or sets a pending purchase.
+ * the nearest railway ahead (wrapping around the board) through movePlayer, which
+ * counts a lap and charges STOY travel tax if it passes STOY, then either charges
+ * the railway fee or sets a pending purchase.
  *
  * Returns `true` if the caller should exit early (a pending action has been
  * set and is awaiting player input), or `false` if normal post-turn cleanup

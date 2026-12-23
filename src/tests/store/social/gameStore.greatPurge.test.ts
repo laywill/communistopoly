@@ -408,6 +408,16 @@ describe('gameStore - Great Purge', () => {
         expect(useGameStore.getState().activeGreatPurge?.votes).toEqual({})
       })
 
+      it('keeps an earlier valid vote when a player then votes for an eliminated player', () => {
+        const { players } = useGameStore.getState()
+        useGameStore.getState().voteInGreatPurge(players[0].id, players[1].id)
+        eliminate(players[3].id)
+
+        useGameStore.getState().voteInGreatPurge(players[0].id, players[3].id)
+
+        expect(useGameStore.getState().activeGreatPurge?.votes).toEqual({ [players[0].id]: players[1].id })
+      })
+
       it('ignores a vote for an eliminated player', () => {
         const { players } = useGameStore.getState()
         eliminate(players[3].id)

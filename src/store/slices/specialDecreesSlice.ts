@@ -10,9 +10,10 @@ const HERO_DURATION_ROUNDS = 3
 const FIVE_YEAR_PLAN_BONUS = 100
 
 /**
- * In the rules all players point at a player when the purge is declared. Stalin
- * declares the purge rather than taking part, and eliminated players are out
- * of the game, so neither may vote or be voted for.
+ * Who takes part in a purge vote. Stalin declares the purge rather than taking
+ * part, and eliminated players are out of the game, so neither may vote or be
+ * voted for (#346). A player may vote for themselves; the rules say players
+ * point at "another player", but an existing test allows it (see #365).
  */
 const isValidPurgeVote = (players: Player[], voterId: string, targetId: string): boolean => {
   const isParticipant = (id: string): boolean =>
@@ -96,7 +97,7 @@ export const createSpecialDecreesSlice: StateCreator<
   voteInGreatPurge: (voterId, targetId) => {
     const state = get()
     if (!state.activeGreatPurge?.isActive) return
-    // Only comrades still in the game point, and only at another such comrade (#346)
+    // Only comrades still in the game vote, and only for such a comrade (#346)
     if (!isValidPurgeVote(state.players, voterId, targetId)) return
 
     set({
@@ -113,11 +114,12 @@ export const createSpecialDecreesSlice: StateCreator<
   /**
    * Resolves the Great Purge by counting votes and sending the most-voted player(s) to the Gulag.
    *
-   * Counts all votes, finds the player(s) with the maximum votes, and sends them to the Gulag
+   * Counts the votes that are still valid (see isValidPurgeVote), finds the player(s) with the
+   * maximum votes, and sends them to the Gulag
    * via the `sendToGulag` action with the 'stalinDecree' reason. In case of a tie, all tied
-   * players are sent to the Gulag. If no votes are cast, the purge ends with a warning message.
-   * The completion log names only the targets who actually entered the Gulag: a target who no
-   * longer exists, is already there, or is protected (e.g. Tank immunity) is not reported as sent.
+   * players are sent to the Gulag. If no valid votes were cast, the purge ends with a warning message.
+   * The completion log names only the targets who actually entered the Gulag: a target who is
+   * already there, or is protected (e.g. Tank immunity), is not reported as sent.
    */
   resolveGreatPurge: () => {
     const state = get()
@@ -135,7 +137,7 @@ export const createSpecialDecreesSlice: StateCreator<
     if (Object.keys(voteCounts).length === 0) {
       get().addLogEntry({
         type: 'system',
-        message: 'The Great Purge ended with no votes cast. The Party is watching...'
+        message: 'The Great Purge ended with no valid votes cast. The Party is watching...'
       })
       set({ activeGreatPurge: null })
       return

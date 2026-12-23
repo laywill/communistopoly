@@ -174,7 +174,7 @@ describe('social slices - branch coverage', () => {
 
       useGameStore.getState().resolveGreatPurge()
 
-      expect(lastLog()).toBe('The Great Purge ended with no votes cast. The Party is watching...')
+      expect(lastLog()).toBe('The Great Purge ended with no valid votes cast. The Party is watching...')
       expect(useGameStore.getState().activeGreatPurge).toBeNull()
       expect(useGameStore.getState().players.some(p => p.inGulag)).toBe(false)
     })
