@@ -13,7 +13,13 @@ import {
 import type { TestQuestion, TestDifficulty } from '../../data/communistTestQuestions'
 import { applyDirectiveEffectHandler } from '../helpers/directiveEffectHandlers'
 import type { Player } from '../../types/game'
-import { BREAD_LOAF_WEALTH_CAP } from '../constants'
+import { BREAD_LOAF_WEALTH_CAP, COMMUNIST_TEST_FAILURES_FOR_DEMOTION } from '../constants'
+
+/** What an answer to a Communist Test did, so the UI can report it without re-deriving the rules. */
+export interface CommunistTestOutcome {
+  /** True when this answer cost the player a rank. */
+  demoted: boolean
+}
 
 // Slice state interface
 export interface CardSliceState {
@@ -27,7 +33,7 @@ export interface CardSliceActions {
   drawPartyDirective: () => DirectiveCard
   drawCommunistTest: (difficulty?: TestDifficulty) => TestQuestion
   applyDirectiveEffect: (card: DirectiveCard, playerId: string) => void
-  answerCommunistTest: (question: TestQuestion, answer: string, readerId: string) => void
+  answerCommunistTest: (question: TestQuestion, answer: string, readerId: string) => CommunistTestOutcome
 }
 
 // Combined slice type
@@ -144,8 +150,10 @@ export const createCardSlice: StateCreator<
         playerId: currentPlayer.id
       })
       set({ pendingAction: null, turnPhase: 'post-turn' })
-      return
+      return { demoted: false }
     }
+
+    let demoted = false
 
     if (isCorrect) {
       // Correct answer
@@ -200,16 +208,15 @@ export const createCardSlice: StateCreator<
       })
     } else {
       // Wrong answer
-      // 2 consecutive failures = rank loss. Note: this reads the stale
-      // `currentPlayer` snapshot captured at the start of the function (not the
-      // post-increment value), matching the pre-batching behaviour exactly.
-      const rankLoss = currentPlayer.consecutiveFailedTests >= 2
+      // The rules demote on the 2nd failure in a row, so count this failure too.
+      const failuresInARow = currentPlayer.consecutiveFailedTests + 1
+      const rankLoss = failuresInARow >= COMMUNIST_TEST_FAILURES_FOR_DEMOTION
 
       // Apply penalty (doubled for Red Star)
       const penalty = currentPlayer.piece === 'redStar' ? question.penalty * 2 : question.penalty
 
       const updates: Partial<Player> = {
-        consecutiveFailedTests: rankLoss ? 0 : currentPlayer.consecutiveFailedTests + 1
+        consecutiveFailedTests: rankLoss ? 0 : failuresInARow
       }
       if (penalty > 0) {
         updates.rubles = currentPlayer.rubles - penalty
@@ -240,6 +247,8 @@ export const createCardSlice: StateCreator<
 
       if (rankLoss) {
         get().demotePlayer(currentPlayer.id)
+        // demotePlayer does nothing at the lowest rank, so report what actually happened.
+        demoted = get().players.find((p) => p.id === currentPlayer.id)?.rank !== currentPlayer.rank
       }
 
       get().addLogEntry({
@@ -250,5 +259,6 @@ export const createCardSlice: StateCreator<
     }
 
     set({ pendingAction: null, turnPhase: 'post-turn' })
+    return { demoted }
   }
 })

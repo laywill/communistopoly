@@ -29,6 +29,8 @@ export const BREAD_LOAF_WEALTH_CAP = 1000
 
 // ── Gameplay Thresholds ───────────────────────────────────────────────────────
 export const THREE_DOUBLES_THRESHOLD = 3
+/** Communist Tests failed in a row that cost the player one rank (rules: "Fail 2 Communist Tests in a row") */
+export const COMMUNIST_TEST_FAILURES_FOR_DEMOTION = 2
 export const GULAG_TIMEOUT_TURNS = 10
 export const VOUCHER_EXPIRY_ROUNDS = 3
 export const MAX_LOG_ENTRIES = 50

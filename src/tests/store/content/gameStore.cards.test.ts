@@ -641,33 +641,101 @@ describe('gameStore - Cards & Questions', () => {
       expect(updatedPlayer?.rank).toBe('partyMember')
     })
 
-    it('should demote and reset counter after 2 consecutive wrong answers', () => {
-      const { answerCommunistTest, updatePlayer, players, currentPlayerIndex } = useGameStore.getState()
-      const player = players[currentPlayerIndex]
+  })
 
-      // The demotion check reads from the stale `currentPlayer` snapshot captured at
-      // the start of answerCommunistTest. Setting consecutiveFailedTests to 2 means
-      // the stale value satisfies `>= 2` even before the increment is applied.
-      updatePlayer(player.id, { rank: 'partyMember', consecutiveFailedTests: 2 })
+  // Rules: "Fail 2 Communist Tests in a row" costs one rank (docs/communistopoly-rules.md, #329)
+  describe('answerCommunistTest() - demotion after failures in a row', () => {
+    const question = {
+      id: 'q-demote',
+      question: 'Failure question',
+      answer: 'correct',
+      acceptableAnswers: ['correct'],
+      difficulty: 'easy' as const,
+      reward: 50,
+      penalty: 50,
+      grantsRankUp: false
+    }
 
-      const question = {
-        id: 'q-demote',
-        question: 'Second failure question',
-        answer: 'correct',
-        acceptableAnswers: ['correct'],
-        difficulty: 'easy' as const,
-        reward: 50,
-        penalty: 50,
-        grantsRankUp: false
-      }
+    const currentPlayer = () => {
+      const state = useGameStore.getState()
+      return state.players[state.currentPlayerIndex]
+    }
 
-      answerCommunistTest(question, 'wrong answer', '')
+    it('does not demote on the first failure and reports no demotion', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { rank: 'partyMember' })
 
-      const updatedPlayer = useGameStore.getState().players.find(p => p.id === player.id)
-      // 2 consecutive failures → demoted from partyMember to proletariat
-      expect(updatedPlayer?.rank).toBe('proletariat')
-      // Counter should be reset after demotion
-      expect(updatedPlayer?.consecutiveFailedTests).toBe(0)
+      const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(outcome).toEqual({ demoted: false })
+      expect(currentPlayer().rank).toBe('partyMember')
+      expect(currentPlayer().consecutiveFailedTests).toBe(1)
+    })
+
+    it('demotes on the second failure in a row, resets the counter and reports it', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { rank: 'commissar' })
+
+      const first = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+      const second = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(first).toEqual({ demoted: false })
+      expect(second).toEqual({ demoted: true })
+      expect(currentPlayer().rank).toBe('partyMember')
+      expect(currentPlayer().consecutiveFailedTests).toBe(0)
+    })
+
+    it('starts a fresh run after a demotion, so the third failure does not demote again', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { rank: 'commissar' })
+
+      useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+      useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+      const third = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(third).toEqual({ demoted: false })
+      expect(currentPlayer().rank).toBe('partyMember')
+      expect(currentPlayer().consecutiveFailedTests).toBe(1)
+    })
+
+    it('does not demote when a correct answer breaks the run', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { rank: 'partyMember', correctTestAnswers: 5 })
+
+      useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+      const correct = useGameStore.getState().answerCommunistTest(question, 'correct', '')
+      const wrong = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(correct).toEqual({ demoted: false })
+      expect(wrong).toEqual({ demoted: false })
+      expect(currentPlayer().rank).toBe('partyMember')
+      expect(currentPlayer().consecutiveFailedTests).toBe(1)
+    })
+
+    it('reports no demotion for a Proletariat, who has no rank to lose, but still resets the run', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { rank: 'proletariat', consecutiveFailedTests: 1 })
+
+      const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(outcome).toEqual({ demoted: false })
+      expect(currentPlayer().rank).toBe('proletariat')
+      expect(currentPlayer().consecutiveFailedTests).toBe(0)
+    })
+
+    it('executes a Red Star demoted to Proletariat by a second failure in a row', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { piece: 'redStar', rank: 'partyMember', consecutiveFailedTests: 1 })
+
+      const outcome = useGameStore.getState().answerCommunistTest(question, 'wrong answer', '')
+
+      expect(outcome).toEqual({ demoted: true })
+      expect(currentPlayer().rank).toBe('proletariat')
+      expect(currentPlayer().isEliminated).toBe(true)
+    })
+
+    it('reports no demotion when the Vodka Bottle shrugs off a trick question', () => {
+      useGameStore.getState().updatePlayer(currentPlayer().id, { piece: 'vodkaBottle', rank: 'partyMember', consecutiveFailedTests: 1 })
+
+      const outcome = useGameStore.getState().answerCommunistTest({ ...question, difficulty: 'trick' }, 'wrong answer', '')
+
+      expect(outcome).toEqual({ demoted: false })
+      expect(currentPlayer().rank).toBe('partyMember')
+      expect(currentPlayer().consecutiveFailedTests).toBe(1)
     })
   })
 
