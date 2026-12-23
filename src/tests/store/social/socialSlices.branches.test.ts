@@ -162,14 +162,19 @@ describe('social slices - branch coverage', () => {
   })
 
   describe('specialDecreesSlice', () => {
-    it('resolveGreatPurge names the target "Unknown" when the most-voted player does not exist', () => {
+    it('resolveGreatPurge ignores votes for a player who does not exist (#346)', () => {
       useGameStore.getState().initiateGreatPurge()
-      useGameStore.getState().voteInGreatPurge('player-0', 'ghost')
-      useGameStore.getState().voteInGreatPurge('player-1', 'ghost')
+      // Recorded directly, as voteInGreatPurge would refuse them
+      useGameStore.setState(state => ({
+        activeGreatPurge: state.activeGreatPurge && {
+          ...state.activeGreatPurge,
+          votes: { 'player-0': 'ghost', 'player-1': 'ghost' }
+        }
+      }))
 
       useGameStore.getState().resolveGreatPurge()
 
-      expect(lastLog()).toBe('The Great Purge is complete. Unknown received the most votes (2), but nobody was sent to the Gulag.')
+      expect(lastLog()).toBe('The Great Purge ended with no valid votes cast. The Party is watching...')
       expect(useGameStore.getState().activeGreatPurge).toBeNull()
       expect(useGameStore.getState().players.some(p => p.inGulag)).toBe(false)
     })

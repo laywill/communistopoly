@@ -11,8 +11,9 @@ import { RAILWAY_SPACE_IDS, BREAD_LOAF_WEALTH_CAP, BOARD_SIZE } from '../constan
 
 /**
  * Handles the 'advanceToNearestRailway' custom directive: moves the player to
- * the nearest railway ahead (wrapping around the board), pays STOY passing
- * bonus if applicable, and either charges quota or sets a pending purchase.
+ * the nearest railway ahead (wrapping around the board) through movePlayer, which
+ * counts a lap and charges STOY travel tax if it passes STOY, then either charges
+ * the railway fee or sets a pending purchase.
  *
  * Returns `true` if the caller should exit early (a pending action has been
  * set and is awaiting player input), or `false` if normal post-turn cleanup
@@ -32,14 +33,9 @@ function handleAdvanceToNearestRailway(player: Player, playerId: string, get: ()
     }
   }
 
-  // Move player to railway
-  const oldPosition = player.position
-  get().updatePlayer(playerId, { position: nearestRailway })
-
-  // Only give STOY bonus if we actually wrapped around
-  if (oldPosition > nearestRailway) {
-    get().handleStoyPassing(playerId)
-  }
+  // Move forward through movePlayer, which counts a lap, resets the Tank's
+  // requisition and charges STOY travel tax when the move passes STOY (#353)
+  get().movePlayer(playerId, (nearestRailway - currentPosition + BOARD_SIZE) % BOARD_SIZE)
 
   // Check railway property ownership
   const railwayProperty = state.properties.find(p => p.spaceId === nearestRailway)
