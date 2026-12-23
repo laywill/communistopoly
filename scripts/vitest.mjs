@@ -11,19 +11,21 @@
  * fails with "Vitest failed to find the runner".
  *
  * Importing the CLI through the upper-case path makes both spellings agree.
- * On other platforms, and on an upper-case path already, it changes nothing.
+ * Only the CLI's path matters, so the working directory is left alone. On
+ * other platforms, and on an upper-case path already, it changes nothing.
  */
 
+import { createRequire } from 'node:module'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 
 /** `c:\foo` becomes `C:\foo`; any other path is returned unchanged. */
 const upperDrive = (p) => p.replace(/^[a-z]:/, (drive) => drive.toUpperCase())
 
-const root = upperDrive(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
-const cli = path.join(root, 'node_modules', 'vitest', 'vitest.mjs')
+// Resolve the package the way `npm test` would, searching parent node_modules too
+const vitestPackage = createRequire(import.meta.url).resolve('vitest/package.json')
+const cli = upperDrive(path.join(path.dirname(vitestPackage), 'vitest.mjs'))
 
-process.chdir(upperDrive(process.cwd()))
 // Vitest reads its arguments from argv[2] onwards; argv[1] names the entry point
 process.argv[1] = cli
 await import(pathToFileURL(cli).href)
