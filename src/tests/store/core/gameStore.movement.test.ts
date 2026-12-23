@@ -3,6 +3,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useGameStore } from '../../../store/gameStore'
+import { getSpaceById } from '../../../data/spaces'
 
 describe('gameStore - Dice Rolling & Movement', () => {
   beforeEach(() => {
@@ -365,6 +366,53 @@ describe('gameStore - Dice Rolling & Movement', () => {
       expect(updatedPlayer.position).toBe(0) // Landed exactly on STOY
       expect(updatedPlayer.lapsCompleted).toBe(1) // Lap counter incremented
       expect(updatedPlayer.rubles).toBe(initialRubles) // No travel tax deducted (didn't call handleStoyPassing)
+    })
+
+    it.each([
+      { from: 0, spaces: -3, expected: 37 },
+      { from: 1, spaces: -3, expected: 38 },
+      { from: 2, spaces: -3, expected: 39 },
+      { from: 3, spaces: -3, expected: 0 },
+      { from: 5, spaces: -45, expected: 0 }
+    ])('should wrap a backward move from $from by $spaces to $expected', ({ from, spaces, expected }) => {
+      const { updatePlayer, movePlayer } = useGameStore.getState()
+      const player = useGameStore.getState().players[0]
+
+      updatePlayer(player.id, { position: from })
+      movePlayer(player.id, spaces)
+
+      expect(useGameStore.getState().players[0].position).toBe(expected)
+    })
+
+    it('should log the real destination space when moving backwards past STOY', () => {
+      const { updatePlayer, movePlayer } = useGameStore.getState()
+      const player = useGameStore.getState().players[0]
+
+      updatePlayer(player.id, { position: 1 })
+      movePlayer(player.id, -3)
+
+      const movementLog = useGameStore.getState().gameLog.find(
+        log => log.type === 'movement' && log.message.includes('moved from')
+      )
+      expect(movementLog).toBeDefined()
+      expect(movementLog?.message).not.toContain('Unknown')
+      expect(movementLog?.message).toContain(`to ${getSpaceById(38)?.name ?? 'missing space 38'}`)
+    })
+
+    it('should not count a backward move across STOY as passing it', () => {
+      const { updatePlayer, movePlayer } = useGameStore.getState()
+      const player = useGameStore.getState().players[0]
+
+      updatePlayer(player.id, { position: 2, lapsCompleted: 1, tankRequisitionUsedThisLap: true })
+      const initialRubles = useGameStore.getState().players[0].rubles
+
+      movePlayer(player.id, -3)
+
+      const updatedPlayer = useGameStore.getState().players[0]
+      expect(updatedPlayer.position).toBe(39)
+      expect(updatedPlayer.lapsCompleted).toBe(1)
+      expect(updatedPlayer.tankRequisitionUsedThisLap).toBe(true)
+      expect(updatedPlayer.rubles).toBe(initialRubles)
     })
   })
 
