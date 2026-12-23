@@ -146,32 +146,79 @@ describe('propertySlice / tradeSlice / debt - branch coverage', () => {
       })
     }
 
-    it('handles the same property appearing on both sides of a trade (round trip)', () => {
+    const CANCELLED = 'Trade from Ivan to Olga was cancelled: a property in it is no longer held by the party trading it'
+
+    /** Asserts the trade was withdrawn and nothing changed hands. */
+    const expectCancelled = (rublesBefore: { ivan: number, olga: number }): void => {
+      expect(useGameStore.getState().activeTradeOffers).toEqual([])
+      expect(getPlayer('player-0').rubles).toBe(rublesBefore.ivan)
+      expect(getPlayer('player-1').rubles).toBe(rublesBefore.olga)
+      expect(lastLog()).toBe(CANCELLED)
+    }
+
+    const rubles = (): { ivan: number, olga: number } => ({
+      ivan: getPlayer('player-0').rubles,
+      olga: getPlayer('player-1').rubles
+    })
+
+    it('cancels the trade when the proposer no longer holds an offered property (#332)', () => {
+      // Property 6 was liquidated to the State after the offer was made.
+      patchProperty(6, { custodianId: null })
+      patchProperty(8, { custodianId: 'player-1' })
+      patchPlayer('player-1', { properties: ['8'] })
+      seedTrade(items({ properties: ['6'] }), items({ properties: ['8'], rubles: 50 }))
+      const before = rubles()
+
+      useGameStore.getState().acceptTrade('trade-1')
+
+      expectCancelled(before)
+      expect(getProperty(6)?.custodianId).toBeNull()
+      expect(getProperty(8)?.custodianId).toBe('player-1')
+      expect(getPlayer('player-0').properties).toEqual([])
+      expect(getPlayer('player-1').properties).toEqual(['8'])
+    })
+
+    it('cancels the trade when the partner no longer holds a requested property (#332)', () => {
+      patchProperty(6, { custodianId: 'player-0' })
+      patchPlayer('player-0', { properties: ['6'] })
+      // Property 8 now belongs to a third party (Stalin's seat stands in here).
+      patchProperty(8, { custodianId: 'player-2' })
+      patchPlayer('player-2', { properties: ['8'] })
+      seedTrade(items({ properties: ['6'], rubles: 100 }), items({ properties: ['8'] }))
+      const before = rubles()
+
+      useGameStore.getState().acceptTrade('trade-1')
+
+      expectCancelled(before)
+      expect(getProperty(6)?.custodianId).toBe('player-0')
+      expect(getProperty(8)?.custodianId).toBe('player-2')
+      expect(getPlayer('player-0').properties).toEqual(['6'])
+      expect(getPlayer('player-2').properties).toEqual(['8'])
+    })
+
+    it('cancels the trade when an offered property id has no property record', () => {
+      seedTrade(items({ properties: ['99'] }), items())
+      const before = rubles()
+
+      useGameStore.getState().acceptTrade('trade-1')
+
+      expectCancelled(before)
+      expect(getProperty(99)).toBeUndefined()
+      expect(getPlayer('player-1').properties).toEqual([])
+    })
+
+    it('cancels the trade when the same property appears on both sides', () => {
       patchProperty(6, { custodianId: 'player-0' })
       patchPlayer('player-0', { properties: ['6'] })
       seedTrade(items({ properties: ['6'] }), items({ properties: ['6'] }))
+      const before = rubles()
 
       useGameStore.getState().acceptTrade('trade-1')
 
+      expectCancelled(before)
       expect(getProperty(6)?.custodianId).toBe('player-0')
       expect(getPlayer('player-0').properties).toEqual(['6'])
-      expect(getPlayer('player-1').properties).toEqual([])
-      expect(useGameStore.getState().activeTradeOffers).toEqual([])
     })
-
-    it('skips a property id that has no property record', () => {
-      seedTrade(items({ properties: ['99'] }), items())
-
-      useGameStore.getState().acceptTrade('trade-1')
-
-      expect(getPlayer('player-0').properties).toEqual([])
-      expect(getPlayer('player-1').properties).toEqual([])
-      expect(getProperty(99)).toBeUndefined()
-      expect(useGameStore.getState().activeTradeOffers).toEqual([])
-    })
-    // acceptTrade does not yet check that each property is still held by the
-    // party trading it (#332), so transfers of State-held or orphaned
-    // properties are deliberately left untested rather than pinned.
   })
 
   describe('createDebt()', () => {
