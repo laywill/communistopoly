@@ -96,8 +96,11 @@ export const useGameStore = create<GameStore>()(
       }),
       onRehydrateStorage: () => {
         return (state) => {
-          // Recover from stuck intermediate turn phases after page refresh
+          // Recover from stuck intermediate turn phases after page refresh.
+          // This must run first: it only acts while gamePhase is 'playing'.
           state?.recoverStuckTurnPhase()
+          // Then offer the saved game from the welcome screen
+          state?.offerResumeOnLoad()
         }
       }
     }

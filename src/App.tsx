@@ -30,8 +30,8 @@ function App() {
 
       {showRules && <RulesModal onClose={() => { setShowRules(false); }} />}
 
-      {/* Tribunal Modal - Shows when there's an active tribunal */}
-      {activeTribunal && <TribunalModal />}
+      {/* Tribunal Modal - Shows when there's an active tribunal in a game being played */}
+      {gamePhase === 'playing' && activeTribunal && <TribunalModal />}
     </div>
   );
 }

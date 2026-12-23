@@ -21,6 +21,7 @@ export interface GamePhaseSliceActions {
   resetGame: () => void
   initializePlayers: (playerSetups: { name: string, piece: Player['piece'], isStalin: boolean }[]) => void
   recoverStuckTurnPhase: () => void
+  offerResumeOnLoad: () => void
 }
 
 // Combined slice type
@@ -159,6 +160,17 @@ export const createGamePhaseSlice: StateCreator<
         type: 'system',
         message: 'Turn recovered after page reload'
       })
+    }
+  },
+
+  // After a page load, send a saved game that is still in play to the welcome
+  // screen, so the players choose CONTINUE GAME or NEW GAME rather than being
+  // dropped straight back onto the board. A finished game still reopens on its
+  // end screen, as there is nothing to continue.
+  offerResumeOnLoad: () => {
+    const state = get()
+    if (state.gamePhase === 'playing' && state.players.length > 0) {
+      set({ gamePhase: 'welcome' })
     }
   }
 })

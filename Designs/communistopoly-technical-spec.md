@@ -191,7 +191,10 @@ interface.
 The store persists under the localStorage key `communistopoly-save`. `partialize` is an explicit
 allowlist of state fields (not "everything") — see `gameStore.ts:82-114` for the full list.
 `onRehydrateStorage` calls `recoverStuckTurnPhase()` on load, to recover from a turn phase (e.g.
-`'rolling'`, `'moving'`) that was mid-transition when the page was last closed.
+`'rolling'`, `'moving'`) that was mid-transition when the page was last closed. It then calls
+`offerResumeOnLoad()`, which moves a saved game still in play to the `'welcome'` phase so the
+players choose CONTINUE GAME or NEW GAME. A finished game stays in `'ended'`. The order matters:
+`recoverStuckTurnPhase()` only acts while `gamePhase` is `'playing'`.
 
 > **Known trap** ([#121](https://github.com/laywill/communistopoly/issues/121)): any state field
 > that is a JS `Set` serializes to `{}` through `JSON.stringify`/`persist`'s default storage, silently

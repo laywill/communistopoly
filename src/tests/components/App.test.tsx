@@ -72,4 +72,30 @@ describe('App - screen flow', () => {
     expect(screen.getByText(/PEOPLE'S TRIBUNAL/)).toBeInTheDocument();
     expect(screen.getByText('SOVIET CENTER')).toBeInTheDocument();
   });
+
+  it('reopens a saved game on the welcome screen and resumes it with CONTINUE GAME (#324)', async () => {
+    const store = useGameStore.getState();
+    store.initializePlayers([
+      { name: 'Stalin', piece: null, isStalin: true },
+      { name: 'Ann', piece: 'hammer', isStalin: false },
+      { name: 'Ben', piece: 'tank', isStalin: false },
+    ]);
+    useGameStore.setState({ gamePhase: 'playing', pendingAction: null });
+    useGameStore.getState().initiateDenouncement('player-1', 'player-2', 'Hoarding grain');
+
+    // Reload the page: the save is rehydrated from localStorage
+    await act(async () => {
+      await useGameStore.persist.rehydrate();
+    });
+    render(<App />);
+
+    // The tribunal waits for the game to resume rather than covering the menu
+    expect(screen.queryByText(/PEOPLE'S TRIBUNAL/)).not.toBeInTheDocument();
+    expect(screen.queryByText('SOVIET CENTER')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'CONTINUE GAME' }));
+
+    expect(screen.getByText('SOVIET CENTER')).toBeInTheDocument();
+    expect(screen.getByText(/PEOPLE'S TRIBUNAL/)).toBeInTheDocument();
+  });
 });
