@@ -105,13 +105,13 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
     if (!playerChoice) return;
 
     const chosenAmount = playerChoice === 'percentage' ? percentageAmount : flatAmount;
-    const actualAmount = Math.min(percentageAmount, flatAmount);
+    const higherAmount = Math.max(percentageAmount, flatAmount);
 
-    if (shouldAudit && chosenAmount > actualAmount) {
-      // Player chose the higher amount when lower was available - audit penalty
+    if (shouldAudit && chosenAmount < higherAmount) {
+      // Player chose the lower amount - the audit makes them pay the difference plus a penalty
       const penalty = 50;
-      const difference = chosenAmount - actualAmount;
-      const totalPayment = actualAmount + difference + penalty;
+      const difference = higherAmount - chosenAmount;
+      const totalPayment = chosenAmount + difference + penalty;
 
       // Check if player can afford it
       if (player.rubles < totalPayment) {
@@ -132,7 +132,7 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
 
       addLogEntry({
         type: 'payment',
-        message: `${player.name} paid ₽${String(totalPayment)} Revolutionary Contribution (₽${String(actualAmount)} + ₽${String(difference)} difference + ₽${String(penalty)} audit penalty)`,
+        message: `${player.name} paid ₽${String(totalPayment)} Revolutionary Contribution (₽${String(chosenAmount)} + ₽${String(difference)} difference + ₽${String(penalty)} audit penalty)`,
         playerId,
       });
     } else {
@@ -275,7 +275,7 @@ export function TaxModal({ spaceId, playerId, onClose }: TaxModalProps) {
                   <div className={styles.stalinDecision}>
                     <h4 className={styles.auditTitle}>⚖ STALIN&apos;S AUDIT DECISION ⚖</h4>
                     <p className={styles.auditDescription}>
-                      Stalin may audit this contribution. If the player chose the higher amount,
+                      Stalin may audit this contribution. If the player chose the lower amount,
                       they must pay the difference plus a ₽50 penalty!
                     </p>
 

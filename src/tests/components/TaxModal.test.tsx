@@ -155,6 +155,98 @@ describe('TaxModal - Revolutionary Contribution', () => {
   });
 });
 
+describe('TaxModal - Revolutionary Contribution audit', () => {
+  beforeEach(setUpGame);
+
+  it('explains that the audit penalises the lower amount', () => {
+    renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    fireEvent.click(screen.getByRole('button', { name: /Flat Rate/ }));
+
+    expect(screen.getByText(/If the player chose the lower amount/)).toBeInTheDocument();
+  });
+
+  it('charges the difference plus ₽50 when the flat rate was the lower amount', () => {
+    // 15% of 1500 is ₽225, so the ₽200 flat rate is the lower amount
+    const treasury = useGameStore.getState().stateTreasury;
+    const { onClose } = renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    fireEvent.click(screen.getByRole('button', { name: /Flat Rate/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'AUDIT - Verify Contribution' }));
+
+    expect(player(ANN).rubles).toBe(1500 - 275);
+    expect(useGameStore.getState().stateTreasury).toBe(treasury + 275);
+    expect(lastLogMessage()).toBe(
+      'Ann paid ₽275 Revolutionary Contribution (₽200 + ₽25 difference + ₽50 audit penalty)'
+    );
+    expectTurnResolved(onClose);
+  });
+
+  it('charges the difference plus ₽50 when 15% of wealth was the lower amount', () => {
+    // 15% of 1000 is ₽150, below the ₽200 flat rate
+    useGameStore.getState().updatePlayer(ANN, { rubles: 1000 });
+    const { onClose } = renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    fireEvent.click(screen.getByRole('button', { name: /15% of Total Wealth/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'AUDIT - Verify Contribution' }));
+
+    expect(player(ANN).rubles).toBe(1000 - 250);
+    expect(lastLogMessage()).toBe(
+      'Ann paid ₽250 Revolutionary Contribution (₽150 + ₽50 difference + ₽50 audit penalty)'
+    );
+    expectTurnResolved(onClose);
+  });
+
+  it('accepts the higher amount without penalty when audited', () => {
+    const treasury = useGameStore.getState().stateTreasury;
+    const { onClose } = renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    fireEvent.click(screen.getByRole('button', { name: /15% of Total Wealth/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'AUDIT - Verify Contribution' }));
+
+    expect(player(ANN).rubles).toBe(1500 - 225);
+    expect(useGameStore.getState().stateTreasury).toBe(treasury + 225);
+    expect(lastLogMessage()).toBe('Ann paid ₽225 Revolutionary Contribution (audited - no penalty)');
+    expectTurnResolved(onClose);
+  });
+
+  it('does not penalise either choice when both amounts are equal', () => {
+    // 15% of 1334 rounds down to ₽200, matching the flat rate
+    useGameStore.getState().updatePlayer(ANN, { rubles: 1334 });
+    const { onClose } = renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    fireEvent.click(screen.getByRole('button', { name: /Flat Rate/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'AUDIT - Verify Contribution' }));
+
+    expect(player(ANN).rubles).toBe(1334 - 200);
+    expect(lastLogMessage()).toBe('Ann paid ₽200 Revolutionary Contribution (audited - no penalty)');
+    expectTurnResolved(onClose);
+  });
+
+  it('sends a player who cannot afford the audit penalty to liquidation', () => {
+    // Wealth 100 + 400 = 500, so 15% is ₽75; the audit raises it to 75 + 125 + 50 = ₽250
+    useGameStore.getState().updatePlayer(ANN, { rubles: 100 });
+    grantProperties(ANN, [{ spaceId: STALINS_OFFICE, level: 0 }]);
+    const { onClose } = renderTax(REVOLUTIONARY_CONTRIBUTION);
+
+    fireEvent.click(screen.getByRole('button', { name: /15% of Total Wealth/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'AUDIT - Verify Contribution' }));
+
+    expect(useGameStore.getState().pendingAction).toEqual({
+      type: 'liquidation-required',
+      data: {
+        playerId: ANN,
+        amountOwed: 250,
+        creditorId: 'state',
+        reason: 'Revolutionary Contribution with audit penalty',
+      },
+    });
+    expect(player(ANN).rubles).toBe(100);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(useGameStore.getState().turnPhase).toBe('resolving');
+  });
+});
+
 describe('TaxModal - Bourgeois Decadence Tax', () => {
   beforeEach(setUpGame);
 
