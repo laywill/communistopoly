@@ -7,6 +7,7 @@
 
 # Claude
 .claude/settings.local.json
+.claude/worktrees/
 tmpclaude*
 
 # Claude - planning-with-files skill cache
