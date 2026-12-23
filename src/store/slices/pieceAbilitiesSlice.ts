@@ -107,9 +107,13 @@ export const createPieceAbilitiesSlice: StateCreator<
       return
     }
 
-    // Transfer property to the sickle player
+    // The Sickle already holds it: transferring would list the id twice in its properties
+    if (property.custodianId === sicklePlayerId) return
+
+    // Transfer property to the sickle player. transferProperty also moves the id between
+    // the old and new custodians' properties lists, which wealth and the timeout winner read.
     const oldCustodian = state.players.find(p => p.id === property.custodianId)
-    get().setPropertyCustodian(targetPropertyId, sicklePlayerId)
+    get().transferProperty(String(targetPropertyId), sicklePlayerId)
 
     get().updatePlayer(sicklePlayerId, { hasUsedSickleHarvest: true })
 
@@ -138,6 +142,13 @@ export const createPieceAbilitiesSlice: StateCreator<
 
     // Return property to the State (no custodian)
     get().setPropertyCustodian(targetPropertyId, null)
+
+    // Drop it from the victim's properties list too, which wealth and the timeout winner read
+    if (victimPlayer != null) {
+      get().updatePlayer(victimPlayer.id, {
+        properties: victimPlayer.properties.filter(id => id !== String(targetPropertyId))
+      })
+    }
 
     get().updatePlayer(ironCurtainPlayer.id, { hasUsedIronCurtainDisappear: true })
 
