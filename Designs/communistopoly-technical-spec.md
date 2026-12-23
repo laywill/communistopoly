@@ -205,8 +205,8 @@ players choose CONTINUE GAME or NEW GAME. A finished game stays in `'ended'`. Th
 > ([#356](https://github.com/laywill/communistopoly/issues/356)). The `persist` `merge` option
 > (`mergePersistedState` in `helpers/persistence.ts`) revives `gameStatistics.gameStartTime` and
 > `gameEndTime`, which the game-end check and the end screen read as Dates. Other persisted
-> timestamps (log entries, confessions, tribunals, the Great Purge) are only passed to
-> `new Date(...)` for display, so they are left as strings. If new code calls a `Date` method on a
+> timestamps (log entries, confessions, tribunals, the Great Purge, the Five-Year Plan) are either
+> never read or only passed to `new Date(...)` for display, so they are left as strings. If new code calls a `Date` method on a
 > persisted field, revive that field in `mergePersistedState` too.
 
 ### Helpers and constants

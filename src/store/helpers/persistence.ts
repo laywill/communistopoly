@@ -5,6 +5,15 @@ import type { GameStatistics } from '../../types/game'
 import type { GameStore } from '../types/storeTypes'
 
 /**
+ * Game statistics as read back from a save: the Date fields come back as
+ * whatever JSON held (normally an ISO string), not as Dates.
+ */
+export type SavedGameStatistics = Omit<GameStatistics, 'gameStartTime' | 'gameEndTime'> & {
+  gameStartTime?: unknown
+  gameEndTime?: unknown
+}
+
+/**
  * Turns a saved timestamp back into a Date. `persist` saves a Date through
  * JSON.stringify, so it comes back as an ISO string. Returns undefined for
  * anything that is not a valid time.
@@ -18,17 +27,23 @@ function reviveDate (value: unknown): Date | undefined {
 
 /**
  * Restores the Date fields of saved game statistics (#356). A start time that
- * cannot be read restarts the game clock rather than leaving a value that
- * crashes `checkGameEnd`.
+ * cannot be read falls back to the end time, so a finished game shows a zero
+ * duration rather than a negative one, and otherwise restarts the game clock
+ * rather than leaving a value that crashes `checkGameEnd`.
  */
-export function reviveGameStatistics (stats: GameStatistics): GameStatistics {
-  const { gameEndTime: savedEndTime, ...rest } = stats
+export function reviveGameStatistics (stats: SavedGameStatistics): GameStatistics {
+  const { gameStartTime: savedStartTime, gameEndTime: savedEndTime, ...rest } = stats
   const gameEndTime = reviveDate(savedEndTime)
   return {
     ...rest,
-    gameStartTime: reviveDate(stats.gameStartTime) ?? new Date(),
+    gameStartTime: reviveDate(savedStartTime) ?? gameEndTime ?? new Date(),
     ...(gameEndTime ? { gameEndTime } : {})
   }
+}
+
+/** The part of the store `partialize` saves, as JSON brings it back. */
+type SavedState = Omit<Partial<GameStore>, 'gameStatistics'> & {
+  gameStatistics?: SavedGameStatistics
 }
 
 /**
@@ -36,10 +51,10 @@ export function reviveGameStatistics (stats: GameStatistics): GameStatistics {
  * statistics dates. `persisted` is undefined when there is no save.
  */
 export function mergePersistedState (persisted: unknown, current: GameStore): GameStore {
-  const saved = (persisted ?? {}) as Partial<GameStore>
+  const { gameStatistics, ...saved } = (persisted ?? {}) as SavedState
   return {
     ...current,
     ...saved,
-    ...(saved.gameStatistics ? { gameStatistics: reviveGameStatistics(saved.gameStatistics) } : {})
+    ...(gameStatistics ? { gameStatistics: reviveGameStatistics(gameStatistics) } : {})
   }
 }
